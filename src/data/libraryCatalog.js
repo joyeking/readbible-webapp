@@ -1,0 +1,137 @@
+export const LIBRARY_CATALOG = {
+  study: {
+    id: 'study',
+    title: 'Study Bible',
+    subtitle: 'Scholarly study editions and reference-friendly translations.',
+    items: [
+      {
+        id: 'asv',
+        title: 'American Standard Version (ASV, 1901)',
+        type: 'version',
+        version: 'asv',
+        formats: ['JSON', 'Offline-ready'],
+        source: 'Public domain',
+        description: 'A classic study-friendly translation with formal language.',
+      },
+      {
+        id: 'web-study',
+        title: 'World English Bible Study Edition',
+        type: 'version',
+        version: 'web',
+        formats: ['JSON', 'Reader integration'],
+        source: 'worldenglish.bible',
+        description: 'Modern public-domain English that works well for linked study notes and tabbed reading.',
+      },
+    ],
+  },
+  devotional: {
+    id: 'devotional',
+    title: 'Devotional Bible',
+    subtitle: 'Readable translations curated for daily devotion.',
+    items: [
+      {
+        id: 'web',
+        title: 'World English Bible (WEB)',
+        type: 'version',
+        version: 'web',
+        formats: ['JSON', 'Offline-ready'],
+        source: 'worldenglish.bible',
+        description: 'Modern, readable English for gentle daily reading.',
+      },
+      {
+        id: 'bbe',
+        title: 'Bible in Basic English (BBE, 1949)',
+        type: 'version',
+        version: 'bbe',
+        formats: ['Text', 'JSON'],
+        source: 'Public domain',
+        description: 'Simplified vocabulary for easy devotional reading.',
+      },
+      {
+        id: 'kjv',
+        title: 'King James Version (KJV, 1611)',
+        type: 'version',
+        version: 'kjv',
+        formats: ['JSON'],
+        source: 'Public domain',
+        description: 'Classic devotional translation with timeless cadence.',
+      },
+      {
+        id: 'niv',
+        title: 'New International Version (NIV)',
+        type: 'version',
+        version: 'niv',
+        formats: ['Licensed file'],
+        source: 'Licensed offline dataset',
+        description: 'Well-known modern translation often used for daily reading and reflection.',
+      },
+    ],
+  },
+  illustrated: {
+    id: 'illustrated',
+    title: 'Illustrated Bible',
+    subtitle: 'Art-focused resources and illustrated editions.',
+    items: [
+      {
+        id: 'dore',
+        title: 'Dore Illustrated Bible (1866)',
+        type: 'resource',
+        formats: ['PDF', '241 engravings'],
+        source: 'Public domain',
+        description: 'KJV paired with Gustave Dore engravings for visual study.',
+      },
+      {
+        id: 'art-bible',
+        title: 'The Art Bible (1896)',
+        type: 'resource',
+        formats: ['PDF'],
+        source: 'Public domain',
+        description: 'Old and New Testament resource with extensive illustrations.',
+      },
+      {
+        id: 'free-bible-images',
+        title: 'FreeBibleimages Resource Packs',
+        type: 'resource',
+        formats: ['PDF', 'JPEG', 'Slides'],
+        source: 'FreeBibleimages',
+        description: 'Story image sets that pair well with teaching and guided reading.',
+      },
+    ],
+  },
+  kids: {
+    id: 'kids',
+    title: 'Bibles for Kids',
+    subtitle: 'Child-friendly stories and illustrated resources.',
+    items: [
+      {
+        id: 'childrens-bible-1922',
+        title: "The Children's Bible (1922)",
+        type: 'resource',
+        formats: ['EPUB', 'Illustrated'],
+        source: 'Public domain',
+        description: 'Simplified stories for children with illustrations.',
+      },
+      {
+        id: 'bbe-kids',
+        title: 'Bible in Basic English (BBE)',
+        type: 'version',
+        version: 'bbe',
+        formats: ['Text', 'JSON'],
+        source: 'Public domain',
+        description: 'Simple vocabulary suitable for younger readers.',
+      },
+      {
+        id: 'child-stories',
+        title: 'Bible for Children Stories',
+        type: 'resource',
+        formats: ['PDF modules'],
+        source: 'Free resources',
+        description: 'Illustrated story modules designed for younger audiences.',
+      },
+    ],
+  },
+};
+
+export function getLibraryCategory(type) {
+  return LIBRARY_CATALOG[type] || LIBRARY_CATALOG.study;
+}

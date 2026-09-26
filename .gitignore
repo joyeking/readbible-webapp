@@ -1,0 +1,9 @@
+﻿node_modules/
+dist/
+.wrangler/
+.npm-cache/
+*.log
+.env
+.env.local
+.DS_Store
+functions/node_modules/

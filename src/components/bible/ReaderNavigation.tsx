@@ -1,0 +1,698 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { BibleBook, BibleVersion, ReaderTab, Verse } from '../../types/bible';
+import { Check, ChevronDown, Menu, Minus, MoreHorizontal, Palette, Plus, Search, Type, Volume2, VolumeX, X } from 'lucide-react';
+import { PhoneLocationTrigger, ReaderLocationPicker } from './ReaderLocationPicker';
+import { sortVersionsForMenu, isVersionAvailable, getVersionHint, PINNED_VERSION_VALUES } from '../../data/catalog.js';
+
+interface FontChoice {
+  id: string;
+  label: string;
+  family: string;
+}
+
+interface ReaderThemeChoice {
+  id: string;
+  name: string;
+  description?: string;
+  background: string;
+  text: string;
+}
+
+interface BibleSearchResult extends Verse {
+  bookName: string;
+  version: string;
+  score: number;
+}
+
+interface SelectMenuOption {
+  value: string;
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+  pinned?: boolean;
+}
+
+interface SelectMenuGroup {
+  label: string;
+  values: string[];
+  className?: string;
+}
+
+interface SelectMenuProps {
+  id: 'book' | 'chapter' | 'version';
+  label: string;
+  className: string;
+  valueClass?: string;
+  open: boolean;
+  options: SelectMenuOption[];
+  activeValue?: string;
+  disabled?: boolean;
+  searchable?: boolean;
+  pinnedValues?: string[];
+  groups?: SelectMenuGroup[];
+  gridColumns?: number;
+  onToggle: () => void;
+  onClose: () => void;
+  onSelect: (value: string) => void;
+  renderValue?: () => ReactNode;
+}
+
+function SelectMenu({
+  label,
+  className,
+  valueClass,
+  open,
+  options,
+  activeValue,
+  disabled,
+  searchable,
+  pinnedValues = [],
+  groups = [],
+  gridColumns,
+  onToggle,
+  onClose,
+  onSelect,
+  renderValue,
+}: SelectMenuProps) {
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        onClose();
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (open && searchable) {
+      const frame = requestAnimationFrame(() => searchRef.current?.focus());
+      return () => cancelAnimationFrame(frame);
+    }
+    return undefined;
+  }, [open, searchable]);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredOptions = normalizedQuery
+    ? options.filter(option => option.label.toLowerCase().includes(normalizedQuery) || option.value.toLowerCase().includes(normalizedQuery))
+    : options;
+
+  const pinnedOptions = filteredOptions.filter(option => pinnedValues.includes(option.value) || option.pinned);
+  const otherOptions = filteredOptions.filter(option => !(pinnedValues.includes(option.value) || option.pinned));
+  const showPinned = pinnedOptions.length > 0 && !normalizedQuery;
+  const hasGroups = groups.length > 0;
+
+  function renderOption(option: SelectMenuOption) {
+    return (
+      <button
+        key={option.value}
+        type='button'
+        role='option'
+        aria-selected={option.value === activeValue}
+        className={`reader-custom-menu__option ${gridColumns ? `reader-custom-menu__option-grid is-grid-${gridColumns}` : ''} ${
+          option.value === activeValue ? 'is-active' : ''
+        }`}
+        disabled={option.disabled}
+        onClick={() => {
+          onSelect(option.value);
+          onClose();
+        }}
+      >
+        <span className='reader-custom-menu__option-label'>{option.label}</span>
+        {option.hint && !gridColumns ? <span className='reader-custom-menu__option-hint'>{option.hint}</span> : null}
+        {option.value === activeValue ? (
+          <Check size={14} className='reader-custom-menu__option-check' aria-hidden='true' />
+        ) : null}
+      </button>
+    );
+  }
+
+  function renderGroupedOptions() {
+    return groups.map(group => {
+      const groupOptions = filteredOptions.filter(option => group.values.includes(option.value));
+      if (!groupOptions.length) {
+        return null;
+      }
+      return (
+        <div key={group.label} className={`reader-custom-menu__group ${group.className || ''}`}>
+          <div className='reader-custom-menu__group-label'>{group.label}</div>
+          {groupOptions.map(renderOption)}
+        </div>
+      );
+    });
+  }
+
+  return (
+    <div ref={menuRef} className={`reader-select reader-custom-menu ${className}`}>
+      <button
+        type='button'
+        className='reader-custom-menu__trigger'
+        onClick={onToggle}
+        disabled={disabled}
+        aria-expanded={open}
+        aria-haspopup='listbox'
+        title={label}
+      >
+        <span className='reader-custom-menu__label'>{label}</span>
+        {renderValue ? renderValue() : <span className={valueClass || 'reader-control-value'}>{activeValue}</span>}
+        <ChevronDown size={13} className='reader-custom-menu__caret' aria-hidden='true' />
+      </button>
+      {open ? (
+        <div className='reader-custom-menu__panel' role='listbox' aria-label={label}>
+          <div className='reader-custom-menu__panel-title'>{label}</div>
+          {searchable ? (
+            <label className='reader-custom-menu__search'>
+              <Search size={14} aria-hidden='true' />
+              <input
+                ref={searchRef}
+                type='text'
+                value={query}
+                placeholder='Search translations'
+                aria-label={`Search ${label}`}
+                onChange={event => setQuery(event.target.value)}
+              />
+              {query ? (
+                <button
+                  type='button'
+                  className='reader-custom-menu__search-clear'
+                  aria-label='Clear search'
+                  title='Clear search'
+                  onClick={() => setQuery('')}
+                >
+                  <X size={13} aria-hidden='true' />
+                </button>
+              ) : null}
+            </label>
+          ) : null}
+          <div className={`reader-custom-menu__list ${gridColumns ? 'reader-custom-menu__list-grid' : ''}`}>
+            {filteredOptions.length ? (
+              hasGroups ? (
+                renderGroupedOptions()
+              ) : (
+                <>
+                  {showPinned ? (
+                    <>
+                      <div className='reader-custom-menu__group-label'>Favorites</div>
+                      {pinnedOptions.map(renderOption)}
+                      <div className='reader-custom-menu__group-label'>All translations</div>
+                    </>
+                  ) : null}
+                  {otherOptions.map(renderOption)}
+                </>
+              )
+            ) : (
+              <div className='reader-custom-menu__empty'>No options match</div>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+interface ReaderNavigationProps {
+  activeTab: ReaderTab;
+  versions: BibleVersion[];
+  books: BibleBook[];
+  verses: Verse[];
+  chapterOptions: number[];
+  audioPlaying: boolean;
+  searchText: string;
+  bibleSearchResults?: BibleSearchResult[];
+  bibleSearchLoading?: boolean;
+  bibleSearchError?: string;
+  globalSearch?: string;
+  fontSize: number;
+  fontFamily: string;
+  fontChoices: FontChoice[];
+  readerTheme: string;
+  readerThemes: ReaderThemeChoice[];
+  onUpdateLocation: (updates: Partial<ReaderTab>) => void;
+  onSelectVerse: (verse: number) => void;
+  onToggleAudio: () => void;
+  onSearchText: (value: string) => void;
+  onOpenSearchResult?: (result: BibleSearchResult) => void;
+  onGlobalSearchChange?: (value: string) => void;
+  onFontSize: (value: number) => void;
+  onFontFamily: (value: string) => void;
+  onReaderTheme: (value: string) => void;
+  onToggleSidebar?: () => void;
+  onToggleMore?: () => void;
+  moreOpen?: boolean;
+}
+
+export function ReaderNavigation({
+  activeTab,
+  versions,
+  books,
+  chapterOptions,
+  audioPlaying,
+  searchText,
+  bibleSearchResults = [],
+  bibleSearchLoading = false,
+  bibleSearchError = '',
+  globalSearch,
+  fontSize,
+  fontFamily,
+  fontChoices,
+  readerTheme,
+  readerThemes,
+  onUpdateLocation,
+  onSelectVerse,
+  onToggleAudio,
+  onSearchText,
+  onOpenSearchResult,
+  onGlobalSearchChange,
+  onFontSize,
+  onFontFamily,
+  onReaderTheme,
+  onToggleSidebar,
+  onToggleMore,
+  moreOpen = false,
+}: ReaderNavigationProps) {
+  const [themePickerOpen, setThemePickerOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'book' | 'chapter' | 'version' | null>(null);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const themePickerRef = useRef<HTMLDivElement | null>(null);
+  const searchWrapRef = useRef<HTMLLabelElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchValue = onGlobalSearchChange ? globalSearch || '' : searchText;
+  const handleSearchChange = onGlobalSearchChange || onSearchText;
+  const activeVersion = versions.find(version => version.value === activeTab.version) || versions[0];
+  const activeBook = books.find(book => book.value === activeTab.bookValue) || books[0];
+  const activeTheme = readerThemes.find(theme => theme.id === readerTheme) || readerThemes[0];
+  const decreaseFontSize = () => onFontSize(Math.max(15, Number(fontSize || 19) - 2));
+  const increaseFontSize = () => onFontSize(Math.min(30, Number(fontSize || 19) + 2));
+  const searchQuery = searchValue.trim().toLowerCase();
+  const verseSuggestions = useMemo(
+    () =>
+      searchQuery
+        ? bibleSearchResults.map(verse => ({ verse, score: verse.score }))
+        : [],
+    [bibleSearchResults, searchQuery],
+  );
+  const bookSuggestions = useMemo(
+    () =>
+      searchQuery
+        ? books
+            .filter(book => book.name.toLowerCase().includes(searchQuery) || book.value.toLowerCase().includes(searchQuery))
+            .slice(0, 5)
+        : [],
+    [books, searchQuery],
+  );
+  const versionSuggestions = useMemo(
+    () =>
+      searchQuery
+        ? versions
+            .filter(version => version.name.toLowerCase().includes(searchQuery) || version.value.toLowerCase().includes(searchQuery))
+            .slice(0, 3)
+        : [],
+    [searchQuery, versions],
+  );
+
+  useEffect(() => {
+    if (!searchFocused) {
+      return undefined;
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(event.target as Node)) {
+        setSearchFocused(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setSearchFocused(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [searchFocused]);
+
+  useEffect(() => {
+    if (!themePickerOpen) {
+      return undefined;
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!themePickerRef.current?.contains(event.target as Node)) {
+        setThemePickerOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setThemePickerOpen(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [themePickerOpen]);
+
+  return (
+    <nav className='reader-toolbar' aria-label='Bible reading controls'>
+      <button
+        type='button'
+        className='reader-mobile-menu has-tooltip'
+        onClick={onToggleSidebar}
+        aria-label='Open navigation'
+        title='Open navigation'
+        data-tooltip='Open navigation'
+      >
+        <Menu size={18} aria-hidden='true' />
+      </button>
+
+      <div className='reader-toolbar__group reader-location-group'>
+        <SelectMenu
+          id='book'
+          label='Book'
+          className='reader-jump-select'
+          open={openMenu === 'book'}
+          options={books.map(book => ({ value: book.value, label: book.name, hint: `${book.total} chapters` }))}
+          activeValue={activeBook?.name || activeTab.bookValue}
+          groups={[
+            { label: 'Old Testament', className: 'is-old', values: books.filter(book => book.type === 'old').map(book => book.value) },
+            { label: 'New Testament', className: 'is-new', values: books.filter(book => book.type === 'new').map(book => book.value) },
+          ]}
+          onToggle={() => setOpenMenu(prev => (prev === 'book' ? null : 'book'))}
+          onClose={() => setOpenMenu(prev => (prev === 'book' ? null : prev))}
+          onSelect={value => onUpdateLocation({ bookValue: value, chapter: 1, verse: 1 })}
+        />
+
+        <SelectMenu
+          id='chapter'
+          label='Chapter'
+          className='reader-chapter-select'
+          open={openMenu === 'chapter'}
+          options={chapterOptions.map(chapter => ({ value: String(chapter), label: String(chapter) }))}
+          activeValue={String(activeTab.chapter)}
+          gridColumns={4}
+          onToggle={() => setOpenMenu(prev => (prev === 'chapter' ? null : 'chapter'))}
+          onClose={() => setOpenMenu(prev => (prev === 'chapter' ? null : prev))}
+          onSelect={value => onUpdateLocation({ chapter: parseInt(value, 10), verse: 1 })}
+        />
+
+        <SelectMenu
+          id='version'
+          label='Translation'
+          className='reader-version-select'
+          open={openMenu === 'version'}
+          searchable
+          pinnedValues={PINNED_VERSION_VALUES}
+          options={sortVersionsForMenu(versions).map(version => ({
+            value: version.value,
+            label: version.name,
+            hint: getVersionHint(version),
+            disabled: !isVersionAvailable(version),
+          }))}
+          activeValue={activeVersion?.value || activeTab.version}
+          renderValue={() => (
+            <span className='reader-version-abbr' aria-hidden='true'>
+              {(activeVersion?.value || activeTab.version).toUpperCase()}
+            </span>
+          )}
+          onToggle={() => setOpenMenu(prev => (prev === 'version' ? null : 'version'))}
+          onClose={() => setOpenMenu(prev => (prev === 'version' ? null : prev))}
+          onSelect={value => onUpdateLocation({ version: value, verse: 1 })}
+        />
+      </div>
+
+      <PhoneLocationTrigger
+        book={activeBook}
+        chapter={activeTab.chapter}
+        onClick={() => setLocationPickerOpen(true)}
+      />
+
+      <div className='reader-toolbar__group reader-nav-tools'>
+        <button
+          type='button'
+          className={`reader-mobile-top-more-btn reader-icon-tool has-tooltip ${moreOpen ? 'is-active' : ''}`}
+          onClick={onToggleMore}
+          aria-label='More reader controls'
+          aria-expanded={moreOpen}
+          title='More reader controls'
+          data-tooltip='More reader controls'
+        >
+          <MoreHorizontal size={18} aria-hidden='true' />
+        </button>
+
+        <div className='reader-font-tools' aria-label='Reader font controls'>
+          <button
+            type='button'
+            className='reader-font-size-btn has-tooltip'
+            onClick={decreaseFontSize}
+            aria-label='Decrease reader font size'
+            title='Decrease font size'
+            data-tooltip='Decrease font size'
+            disabled={fontSize <= 15}
+          >
+            <Minus size={14} aria-hidden='true' />
+          </button>
+
+          <label className='reader-font-select' title='Reader font'>
+            <Type size={16} aria-hidden='true' />
+            <select value={fontFamily} onChange={event => onFontFamily(event.target.value)} aria-label='Reader font'>
+              {fontChoices.map(choice => (
+                <option key={choice.id} value={choice.family}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type='button'
+            className='reader-font-size-btn has-tooltip'
+            onClick={increaseFontSize}
+            aria-label='Increase reader font size'
+            title='Increase font size'
+            data-tooltip='Increase font size'
+            disabled={fontSize >= 30}
+          >
+            <Plus size={14} aria-hidden='true' />
+          </button>
+        </div>
+
+        <div className='reader-theme-picker' ref={themePickerRef}>
+          <button
+            type='button'
+            className='reader-theme-trigger has-tooltip'
+            onClick={() => setThemePickerOpen(open => !open)}
+            aria-label='Reader theme'
+            aria-expanded={themePickerOpen}
+            title={activeTheme.name}
+            data-tooltip={activeTheme.name}
+          >
+            <Palette size={16} aria-hidden='true' />
+            <span>Theme</span>
+            <ChevronDown size={14} aria-hidden='true' />
+          </button>
+          {themePickerOpen ? (
+            <div className='reader-theme-menu' aria-label='Reader theme colors'>
+              <div className='reader-theme-menu-header'>
+                <strong>Reading Theme</strong>
+                <button type='button' onClick={() => setThemePickerOpen(false)} aria-label='Close reader theme menu' title='Close'>
+                  <X size={16} aria-hidden='true' />
+                </button>
+              </div>
+              <div className='reader-theme-list'>
+                {readerThemes.map(theme => (
+                  <button
+                    key={theme.id}
+                    type='button'
+                    className={`reader-theme-card ${theme.id === activeTheme.id ? 'is-active' : ''}`}
+                    onClick={() => {
+                      onReaderTheme(theme.id);
+                      setThemePickerOpen(false);
+                    }}
+                    title={theme.name}
+                    aria-label={theme.name}
+                  >
+                    <span className='reader-theme-card-preview' style={{ background: theme.background, color: theme.text }} aria-hidden='true'>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className='reader-theme-card-copy'>
+                      <strong>{theme.name}</strong>
+                      <small>{theme.description || 'Reader color theme'}</small>
+                    </span>
+                    <span className='reader-theme-card-check' aria-hidden='true'>
+                      {theme.id === activeTheme.id ? <Check size={15} /> : null}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <button
+          type='button'
+          className='reader-audio-btn reader-icon-tool has-tooltip'
+          onClick={onToggleAudio}
+          aria-label={audioPlaying ? 'Stop audio' : 'Read aloud'}
+          title={audioPlaying ? 'Stop audio' : 'Read aloud'}
+          data-tooltip={audioPlaying ? 'Stop audio' : 'Read aloud'}
+        >
+          {audioPlaying ? <VolumeX size={18} aria-hidden='true' /> : <Volume2 size={18} aria-hidden='true' />}
+          <span>{audioPlaying ? 'Stop' : 'Read'}</span>
+        </button>
+
+        <label
+          ref={searchWrapRef}
+          className='reader-search'
+          title='Search'
+          onClick={event => {
+            const target = event.target as HTMLElement | null;
+            if (target === searchWrapRef.current || target?.closest?.('.reader-search svg')) {
+              searchInputRef.current?.focus();
+            }
+          }}
+          onFocusCapture={() => setSearchFocused(true)}
+          onBlurCapture={() => {
+            window.setTimeout(() => setSearchFocused(false), 180);
+          }}
+        >
+          <span>Search</span>
+          <Search size={15} aria-hidden='true' />
+          <input
+            ref={searchInputRef}
+            type='text'
+            value={searchValue}
+            placeholder='Search'
+            onFocus={() => setSearchFocused(true)}
+            onChange={event => handleSearchChange(event.target.value)}
+          />
+          {searchFocused && searchQuery ? (
+            <div className='reader-search-dropdown' role='listbox' aria-label='Reader search suggestions'>
+              <div className='reader-search-dropdown-header'>
+                <strong>Search Bible</strong>
+                <span>
+                  {bibleSearchLoading
+                    ? 'Searching...'
+                    : bibleSearchError
+                      ? 'Search unavailable'
+                      : verseSuggestions.length
+                        ? `${verseSuggestions.length} matches`
+                        : 'No matches yet'}
+                </span>
+              </div>
+              {bibleSearchError ? <div className='reader-search-empty'>{bibleSearchError}</div> : null}
+              {verseSuggestions.length ? (
+                <div className='reader-search-section-label'>Bible-wide verse matches</div>
+              ) : null}
+              {verseSuggestions.map(({ verse }) => (
+                <button
+                  key={`verse-${verse.book || activeTab.bookValue}-${verse.chapter || activeTab.chapter}-${verse.verse}`}
+                  type='button'
+                  className='reader-search-suggestion reader-search-verse-result'
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => {
+                    onSearchText(searchValue);
+                    if (onOpenSearchResult && 'book' in verse && verse.book) {
+                      onOpenSearchResult(verse as BibleSearchResult);
+                    } else {
+                      onSelectVerse(verse.verse);
+                    }
+                    setSearchFocused(false);
+                  }}
+                >
+                  <strong>{verse.content}</strong>
+                  <span>{'bookName' in verse ? verse.bookName : activeBook.name} {verse.chapter || activeTab.chapter}:{verse.verse}</span>
+                </button>
+              ))}
+              {bookSuggestions.length || versionSuggestions.length ? (
+                <div className='reader-search-section-label'>Jump suggestions</div>
+              ) : null}
+              {bookSuggestions.map(book => (
+                <button
+                  key={`book-${book.value}`}
+                  type='button'
+                  className='reader-search-suggestion'
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => {
+                    onUpdateLocation({ bookValue: book.value, chapter: 1, verse: 1 });
+                    onSearchText('');
+                    setSearchFocused(false);
+                  }}
+                >
+                  <strong>{book.name}</strong>
+                  <span>{book.total} chapters</span>
+                </button>
+              ))}
+              {versionSuggestions.map(version => (
+                <button
+                  key={`version-${version.value}`}
+                  type='button'
+                  className='reader-search-suggestion'
+                  disabled={!isVersionAvailable(version)}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => {
+                    onUpdateLocation({ version: version.value, verse: 1 });
+                    onSearchText('');
+                    setSearchFocused(false);
+                  }}
+                >
+                  <strong>{version.value.toUpperCase()}</strong>
+                  <span>{version.name}{isVersionAvailable(version) ? '' : ' not installed'}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </label>
+      </div>
+
+      <ReaderLocationPicker
+        open={locationPickerOpen}
+        books={books}
+        versions={versions}
+        activeBook={activeBook}
+        activeChapter={activeTab.chapter}
+        activeVersion={activeVersion}
+        onClose={() => setLocationPickerOpen(false)}
+        onUpdateLocation={onUpdateLocation}
+      />
+    </nav>
+  );
+}

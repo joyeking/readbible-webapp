@@ -1,0 +1,172 @@
+import React, { useRef } from 'react';
+import { Bell, BookOpen, Database, Download, HardDrive, Palette, Upload } from 'lucide-react';
+import { sortVersionsForMenu, isVersionAvailable } from '../data/catalog.js';
+
+function SettingRow({ label, description, children }) {
+  return (
+    <div className='settings-row'>
+      <div>
+        <strong>{label}</strong>
+        {description ? <span>{description}</span> : null}
+      </div>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function SettingsSection({ icon: Icon, title, description, children }) {
+  return (
+    <section className='settings-section-card'>
+      <div className='settings-section-header'>
+        <span className='settings-section-icon'>
+          <Icon size={20} aria-hidden='true' />
+        </span>
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+      </div>
+      <div className='settings-section-body'>{children}</div>
+    </section>
+  );
+}
+
+export default function SettingsPage({
+  themeMode,
+  onThemeMode,
+  fontSize,
+  onFontSize,
+  fontFamily,
+  onFontFamily,
+  fontChoices,
+  activeVersion,
+  versions,
+  onVersion,
+  memoryStatus,
+  profileUser,
+  profileBusy,
+  onExportMemory,
+  onImportMemory,
+  onSaveCloudMemory,
+  onLoadCloudMemory,
+  onDesktopDownload,
+}) {
+  const importInputRef = useRef(null);
+
+  return (
+    <section className='settings-page'>
+      <header className='page-header-row'>
+        <div>
+          <div className='page-eyebrow'>Settings</div>
+          <h1>App settings</h1>
+          <p>Only browser-safe settings needed by the web reader are shown here.</p>
+        </div>
+      </header>
+
+      <div className='settings-section-grid'>
+        <SettingsSection icon={Palette} title='Appearance' description='Theme and reading display preferences.'>
+          <SettingRow label='Theme'>
+            <select value={themeMode} onChange={event => onThemeMode(event.target.value)}>
+              <option value='light'>Light</option>
+              <option value='dark'>Dark</option>
+            </select>
+          </SettingRow>
+          <SettingRow label='Reader font size'>
+            <input type='range' min='15' max='30' value={fontSize} onChange={event => onFontSize(parseInt(event.target.value, 10))} />
+          </SettingRow>
+          <SettingRow label='Reader font family'>
+            <select value={fontFamily} onChange={event => onFontFamily(event.target.value)}>
+              {fontChoices.map(choice => (
+                <option key={choice.id} value={choice.family}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+        </SettingsSection>
+
+        <SettingsSection icon={BookOpen} title='Bible reader' description='Default reader options for the web app.'>
+          <SettingRow label='Current translation'>
+            <select value={activeVersion.value} onChange={event => onVersion(event.target.value)}>
+              {sortVersionsForMenu(versions).map(version => (
+                <option key={version.value} value={version.value} disabled={!isVersionAvailable(version)}>
+                  {isVersionAvailable(version) ? version.label : `${version.label} (not installed)`}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+          <SettingRow label='Last-read state' description='Saved locally in this browser.'>
+            <span className='settings-static-pill'>Enabled</span>
+          </SettingRow>
+        </SettingsSection>
+
+        <SettingsSection icon={Bell} title='Notifications' description='Native reminder support can be wired after browser permission handling.'>
+          <SettingRow label='Daily verse reminder'>
+            <span className='settings-static-pill'>Not enabled</span>
+          </SettingRow>
+        </SettingsSection>
+
+        <SettingsSection icon={Database} title='Storage' description='Bible text stays static; personal state stays small.'>
+          <SettingRow label='Anonymous reading'>
+            <span className='settings-static-pill'>Available</span>
+          </SettingRow>
+          <SettingRow label='Browser memory' description='Bookmarks, highlights, notes, loved chapters, tabs, and reader preferences are saved locally.'>
+            <span className='settings-static-pill'>{memoryStatus?.enabled ? 'Autosave on' : 'Unavailable'}</span>
+          </SettingRow>
+          <SettingRow label='Saved items' description={`${memoryStatus?.tabCount || 0} reader tab${memoryStatus?.tabCount === 1 ? '' : 's'} saved.`}>
+            <span className='settings-static-pill'>{memoryStatus?.savedItemCount || 0} items</span>
+          </SettingRow>
+          <SettingRow label='Memory size' description={memoryStatus?.storageKey || 'Local browser storage'}>
+            <span className='settings-static-pill'>{Math.max(1, Math.ceil((memoryStatus?.estimatedBytes || 0) / 1024))} KB</span>
+          </SettingRow>
+        </SettingsSection>
+
+        <SettingsSection icon={HardDrive} title='Memory sync' description='Export or import a ReadBible memory file for backup or Electron sync.'>
+          <SettingRow label='Sync format' description='Use this file to move notes, highlights, bookmarks, loved chapters, tabs, and reading settings.'>
+            <span className='settings-static-pill'>{memoryStatus?.syncFormat || 'ReadBible memory'}</span>
+          </SettingRow>
+          <div className='settings-memory-actions'>
+            <button type='button' className='settings-memory-btn' onClick={onSaveCloudMemory} disabled={!profileUser || profileBusy}>
+              <Upload size={16} aria-hidden='true' />
+              <span>Save cloud sync</span>
+            </button>
+            <button type='button' className='settings-memory-btn' onClick={onLoadCloudMemory} disabled={!profileUser || profileBusy}>
+              <Download size={16} aria-hidden='true' />
+              <span>Load cloud sync</span>
+            </button>
+            <button type='button' className='settings-memory-btn' onClick={onExportMemory}>
+              <Download size={16} aria-hidden='true' />
+              <span>Export memory</span>
+            </button>
+            <button type='button' className='settings-memory-btn' onClick={() => importInputRef.current?.click()}>
+              <Upload size={16} aria-hidden='true' />
+              <span>Import memory</span>
+            </button>
+            <input
+              ref={importInputRef}
+              className='settings-memory-file'
+              type='file'
+              accept='application/json,.json'
+              onChange={event => {
+                onImportMemory(event.target.files?.[0] || null);
+                event.target.value = '';
+              }}
+            />
+          </div>
+          <SettingRow label='Desktop app' description='Use the newest Electron app release, then connect it to the same Worker API for account sync.'>
+            <div className='settings-memory-actions'>
+              <button type='button' className='settings-memory-btn' onClick={() => onDesktopDownload('windows')}>
+                <Download size={16} aria-hidden='true' />
+                <span>Windows</span>
+              </button>
+              <button type='button' className='settings-memory-btn' onClick={() => onDesktopDownload('mac')}>
+                <Download size={16} aria-hidden='true' />
+                <span>Mac</span>
+              </button>
+            </div>
+          </SettingRow>
+        </SettingsSection>
+      </div>
+    </section>
+  );
+}

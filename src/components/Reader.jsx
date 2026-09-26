@@ -1,0 +1,1266 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowUp,
+  BookOpen,
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Minus,
+  Moon,
+  MoreHorizontal,
+  Palette,
+  Plus,
+  Settings,
+  Share2,
+  StickyNote,
+  Sun,
+  Type,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { HIGHLIGHT_COLORS, createLocationKey } from '../data/catalog.js';
+import { createPortal } from 'react-dom';
+import { searchBible } from '../data/scripture.js';
+import { ReaderNavigation } from './bible/ReaderNavigation';
+import { VerseItem } from './bible/VerseItem';
+
+function getReadableTextColor(backgroundHex) {
+  const hex = String(backgroundHex || '').replace('#', '');
+  if (hex.length !== 6) {
+    return '#1f2933';
+  }
+  const rgb = {
+    r: parseInt(hex.slice(0, 2), 16),
+    g: parseInt(hex.slice(2, 4), 16),
+    b: parseInt(hex.slice(4, 6), 16),
+  };
+  const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+  return luminance > 0.58 ? '#1f2933' : '#fff8ea';
+}
+
+function locationForVerse(activeTab, verse) {
+  return {
+    bookValue: activeTab.bookValue,
+    chapter: activeTab.chapter,
+    verse,
+    version: activeTab.version,
+  };
+}
+
+function sameReaderLocation(a, b) {
+  if (!a || !b) {
+    return false;
+  }
+  return (
+    a.bookValue === b.bookValue &&
+    a.chapter === b.chapter &&
+    (a.verse || 1) === (b.verse || 1) &&
+    a.version === b.version
+  );
+}
+
+function getChapterNavTarget(books, currentBook, chapter, delta) {
+  const nextChapter = chapter + delta;
+
+  if (nextChapter >= 1 && nextChapter <= currentBook.total) {
+    return { book: currentBook, chapter: nextChapter };
+  }
+
+  return null;
+}
+
+function getTabBookName(books, bookValue) {
+  return books.find(book => book.value === bookValue)?.name || bookValue;
+}
+
+export default function Reader({
+  activeTab,
+  tabs,
+  currentBook,
+  currentVersion,
+  verses,
+  loading,
+  error,
+  books,
+  versions,
+  fontSize,
+  fontFamily,
+  fontChoices,
+  bookmarks,
+  notes,
+  highlights,
+  readerTheme,
+  readerThemes,
+  themeMode,
+  chapterActions,
+  onSelectTab,
+  onAddTab,
+  onCloseTab,
+  onOpenLocation,
+  onUpdateLocation,
+  onFontSize,
+  onFontFamily,
+  onReaderTheme,
+  onThemeMode,
+  onToggleBookmark,
+  onHighlight,
+  onSaveNote,
+  onToggleChapterLove,
+  onToggleChapterBookmark,
+  onSaveChapterNote,
+  onShowNotice,
+  dateLabel,
+  onToggleSidebar,
+  onDesktopDownload,
+  onOpenSettings,
+}) {
+  const verseRefs = useRef({});
+  const speechRef = useRef(null);
+  const skipHistoryCaptureRef = useRef(false);
+  const activeReaderLocation = useMemo(
+    () => ({
+      bookValue: activeTab.bookValue,
+      chapter: activeTab.chapter,
+      verse: activeTab.verse || 1,
+      version: activeTab.version,
+    }),
+    [activeTab.bookValue, activeTab.chapter, activeTab.verse, activeTab.version],
+  );
+  const [selectedVerse, setSelectedVerse] = useState(null);
+  const [searchText, setSearchText] = useState('');
+  const [noteDraft, setNoteDraft] = useState('');
+  const [noteEditorOpen, setNoteEditorOpen] = useState(false);
+  const [chapterNoteOpen, setChapterNoteOpen] = useState(false);
+  const [chapterMoreOpen, setChapterMoreOpen] = useState(false);
+  // The '...' reader-controls panel closes when clicking anywhere outside it
+  // (or pressing Escape), like the other popovers in the app.
+  useEffect(() => {
+    if (!chapterMoreOpen) {
+      return undefined;
+    }
+    function handleMorePointerDown(event) {
+      const target = event.target;
+      if (target instanceof Element && target.closest('.reader-mobile-more-panel, .reader-mobile-more-btn')) {
+        return;
+      }
+      setChapterMoreOpen(false);
+    }
+    function handleMoreKeyDown(event) {
+      if (event.key === 'Escape') {
+        setChapterMoreOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', handleMorePointerDown);
+    document.addEventListener('keydown', handleMoreKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handleMorePointerDown);
+      document.removeEventListener('keydown', handleMoreKeyDown);
+    };
+  }, [chapterMoreOpen]);
+  const [chapterFloatOpen, setChapterFloatOpen] = useState(false);
+  const [chapterNoteDraft, setChapterNoteDraft] = useState('');
+  const [tabBookMenuOpenFor, setTabBookMenuOpenFor] = useState(null);
+  const [tabBookMenuAnchor, setTabBookMenuAnchor] = useState(null);
+  const [highlightPaletteOpen, setHighlightPaletteOpen] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [readerSearchState, setReaderSearchState] = useState({
+    loading: false,
+    error: '',
+    results: [],
+  });
+  const [readerHistoryState, setReaderHistoryState] = useState(() => ({
+    items: [activeReaderLocation],
+    index: 0,
+  }));
+  const [cleanChromeVisible, setCleanChromeVisible] = useState(true);
+  const cleanChromeTimerRef = useRef(null);
+  const readerScrollRef = useRef(null);
+  const lastCleanScrollRef = useRef({ reader: 0, window: 0 });
+  const touchStartRef = useRef(null);
+  const handlePrevNextRef = useRef(null);
+
+  const selectedLocation = useMemo(
+    () => (selectedVerse ? locationForVerse(activeTab, selectedVerse) : null),
+    [activeTab, selectedVerse],
+  );
+  const selectedKey = useMemo(() => (selectedLocation ? createLocationKey(selectedLocation) : ''), [selectedLocation]);
+
+  const chapterOptions = useMemo(() => Array.from({ length: currentBook.total }, (_, index) => index + 1), [currentBook.total]);
+  const previousChapterTarget = useMemo(
+    () => getChapterNavTarget(books, currentBook, activeTab.chapter, -1),
+    [activeTab.chapter, books, currentBook],
+  );
+  const nextChapterTarget = useMemo(
+    () => getChapterNavTarget(books, currentBook, activeTab.chapter, 1),
+    [activeTab.chapter, books, currentBook],
+  );
+
+  useEffect(() => {
+    setSelectedVerse(null);
+    setSearchText('');
+    setNoteEditorOpen(false);
+    setChapterNoteOpen(false);
+    setChapterMoreOpen(false);
+    setHighlightPaletteOpen(false);
+  }, [activeTab.bookValue, activeTab.chapter, activeTab.version]);
+
+  useEffect(() => {
+    setNoteDraft(selectedKey ? notes[selectedKey]?.text || '' : '');
+  }, [notes, selectedKey]);
+
+  useEffect(() => {
+    setChapterNoteDraft(chapterActions?.note || '');
+  }, [chapterActions?.note, activeTab.bookValue, activeTab.chapter, activeTab.version]);
+
+  useEffect(() => {
+    const query = searchText.trim();
+    if (!query) {
+      setReaderSearchState({ loading: false, error: '', results: [] });
+      return undefined;
+    }
+
+    let active = true;
+    setReaderSearchState(prev => ({ ...prev, loading: true, error: '' }));
+    const timer = window.setTimeout(() => {
+      searchBible(activeTab.version, query, 60)
+        .then(results => {
+          if (active) {
+            setReaderSearchState({ loading: false, error: '', results });
+          }
+        })
+        .catch(error => {
+          if (active) {
+            setReaderSearchState({
+              loading: false,
+              error: error?.message || 'Bible search is unavailable.',
+              results: [],
+            });
+          }
+        });
+    }, 160);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeTab.version, searchText]);
+
+  useEffect(() => {
+    if (!selectedVerse) {
+      return undefined;
+    }
+
+    function handleClickAway(event) {
+      if (event.target?.closest?.('.reader-verse-card')) {
+        return;
+      }
+      clearVerseSelection();
+    }
+
+    document.addEventListener('pointerdown', handleClickAway);
+    return () => document.removeEventListener('pointerdown', handleClickAway);
+  }, [selectedVerse]);
+
+  useEffect(() => {
+    if (skipHistoryCaptureRef.current) {
+      skipHistoryCaptureRef.current = false;
+      return;
+    }
+
+    setReaderHistoryState(prev => {
+      const currentLocation = prev.items[prev.index];
+      if (sameReaderLocation(currentLocation, activeReaderLocation)) {
+        return prev;
+      }
+      const nextItems = prev.items.slice(0, prev.index + 1);
+      nextItems.push(activeReaderLocation);
+      const boundedItems = nextItems.slice(-50);
+      return {
+        items: boundedItems,
+        index: boundedItems.length - 1,
+      };
+    });
+  }, [activeReaderLocation]);
+
+  useEffect(
+    () => () => {
+      if (speechRef.current && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    function handleKeyboardNavigation(event) {
+      const target = event.target;
+      const tagName = target?.tagName ? target.tagName.toLowerCase() : '';
+      if (event.key === 'Escape') {
+        setSelectedVerse(null);
+        setNoteEditorOpen(false);
+        setHighlightPaletteOpen(false);
+        return;
+      }
+      if (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target?.isContentEditable) {
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        handlePrevNext(-1);
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        handlePrevNext(1);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyboardNavigation);
+    return () => window.removeEventListener('keydown', handleKeyboardNavigation);
+  });
+
+  useEffect(() => {
+    handlePrevNextRef.current = handlePrevNext;
+  });
+
+  useEffect(() => {
+    if (!tabBookMenuOpenFor) {
+      return undefined;
+    }
+
+    function handlePointerDown(event) {
+      if (
+        event.target?.closest?.('.reader-tab-btn') ||
+        event.target?.closest?.('.reader-tab-book-menu')
+      ) {
+        return;
+      }
+      setTabBookMenuOpenFor(null);
+      setTabBookMenuAnchor(null);
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setTabBookMenuOpenFor(null);
+        setTabBookMenuAnchor(null);
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [tabBookMenuOpenFor]);
+
+  useEffect(() => {
+    const scroller = readerScrollRef.current;
+    if (!scroller) {
+      return undefined;
+    }
+
+    function handleTouchStart(event) {
+      if (event.target?.closest?.('button, select, input, a, textarea, label, .reader-custom-menu__option')) {
+        touchStartRef.current = null;
+        return;
+      }
+      const touch = event.touches?.[0];
+      if (!touch) {
+        touchStartRef.current = null;
+        return;
+      }
+      touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+    }
+
+    function handleTouchEnd(event) {
+      const start = touchStartRef.current;
+      touchStartRef.current = null;
+      if (!start) {
+        return;
+      }
+      const touch = event.changedTouches?.[0];
+      if (!touch) {
+        return;
+      }
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      const dt = Date.now() - start.time;
+      if (dt > 600 || dt < 40) {
+        return;
+      }
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.3) {
+        return;
+      }
+      handlePrevNextRef.current?.(dx < 0 ? 1 : -1);
+    }
+
+    scroller.addEventListener('touchstart', handleTouchStart, { passive: true });
+    scroller.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    return () => {
+      scroller.removeEventListener('touchstart', handleTouchStart);
+      scroller.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, []);
+
+  useEffect(() => {
+    function revealCleanChrome() {
+      setCleanChromeVisible(true);
+      if (cleanChromeTimerRef.current) {
+        window.clearTimeout(cleanChromeTimerRef.current);
+        cleanChromeTimerRef.current = null;
+      }
+    }
+
+    function hideCleanChrome() {
+      if (cleanChromeTimerRef.current) {
+        window.clearTimeout(cleanChromeTimerRef.current);
+        cleanChromeTimerRef.current = null;
+      }
+      setCleanChromeVisible(false);
+    }
+
+    const readerScroller = readerScrollRef.current;
+    lastCleanScrollRef.current = {
+      reader: readerScroller?.scrollTop || 0,
+      window: window.scrollY || 0,
+    };
+
+    function handleReaderScroll() {
+      const currentScrollTop = readerScroller?.scrollTop || 0;
+      const previousScrollTop = lastCleanScrollRef.current.reader;
+      if (currentScrollTop < previousScrollTop - 2) {
+        revealCleanChrome();
+      } else if (currentScrollTop > previousScrollTop + 2) {
+        hideCleanChrome();
+      }
+      lastCleanScrollRef.current.reader = currentScrollTop;
+    }
+
+    function handleWindowScroll() {
+      const currentScrollY = window.scrollY || 0;
+      const previousScrollY = lastCleanScrollRef.current.window;
+      if (currentScrollY < previousScrollY - 2) {
+        revealCleanChrome();
+      } else if (currentScrollY > previousScrollY + 2) {
+        hideCleanChrome();
+      }
+      lastCleanScrollRef.current.window = currentScrollY;
+    }
+
+    const passiveOptions = { passive: true };
+    readerScroller?.addEventListener('scroll', handleReaderScroll, passiveOptions);
+    window.addEventListener('scroll', handleWindowScroll, passiveOptions);
+
+    return () => {
+      readerScroller?.removeEventListener('scroll', handleReaderScroll);
+      window.removeEventListener('scroll', handleWindowScroll);
+      if (cleanChromeTimerRef.current) {
+        window.clearTimeout(cleanChromeTimerRef.current);
+        cleanChromeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  function selectVerse(verse) {
+    if (selectedVerse === verse) {
+      setSelectedVerse(null);
+      setNoteEditorOpen(false);
+      setHighlightPaletteOpen(false);
+      return;
+    }
+    setSelectedVerse(verse);
+    setNoteEditorOpen(false);
+    setHighlightPaletteOpen(false);
+  }
+
+  async function copyText(payload) {
+    const text = String(payload || '').trim();
+    if (!text) {
+      return false;
+    }
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function formatVersePayload(verseData) {
+    if (!verseData) {
+      return '';
+    }
+    return `${currentBook.name} ${activeTab.chapter}:${verseData.verse} ${verseData.content}`;
+  }
+
+  async function handleCopyVerse(verseData) {
+    if (!verseData) {
+      return;
+    }
+    const ok = await copyText(formatVersePayload(verseData));
+    onShowNotice(ok ? 'Verse copied to clipboard.' : 'Copy is not available in this browser.');
+  }
+
+  async function handleShareVerse(verseData) {
+    if (!verseData) {
+      return;
+    }
+    const payload = formatVersePayload(verseData);
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${currentBook.name} ${activeTab.chapter}:${verseData.verse}`,
+          text: payload,
+        });
+        onShowNotice('Verse shared.');
+        return;
+      } catch (error) {
+        // Fall back to copy.
+      }
+    }
+    await handleCopyVerse(verseData);
+  }
+
+  function handleBookmarkVerse(location, key) {
+    onToggleBookmark(location);
+    onShowNotice(bookmarks[key] ? 'Bookmark removed.' : 'Verse bookmarked.');
+  }
+
+  function handleSaveCurrentNote() {
+    if (!selectedLocation) {
+      return;
+    }
+    onSaveNote(selectedLocation, noteDraft);
+    onShowNotice(noteDraft.trim() ? 'Note saved.' : 'Note cleared.');
+    setNoteEditorOpen(false);
+  }
+
+  function handleToggleChapterLove() {
+    onToggleChapterLove(activeReaderLocation);
+    onShowNotice(chapterActions?.isLoved ? 'Chapter love removed.' : 'Chapter loved.');
+  }
+
+  function handleToggleChapterBookmark() {
+    onToggleChapterBookmark(activeReaderLocation);
+    onShowNotice(chapterActions?.isBookmarked ? 'Chapter bookmark removed.' : 'Chapter bookmarked.');
+  }
+
+  function handleSaveCurrentChapterNote() {
+    onSaveChapterNote(activeReaderLocation, chapterNoteDraft);
+    onShowNotice(chapterNoteDraft.trim() ? 'Chapter note saved.' : 'Chapter note cleared.');
+    setChapterNoteOpen(false);
+  }
+
+  function handleToggleAudio() {
+    if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+      onShowNotice('Read-aloud is not supported in this browser.');
+      return;
+    }
+    if (audioPlaying) {
+      window.speechSynthesis.cancel();
+      speechRef.current = null;
+      setAudioPlaying(false);
+      onShowNotice('Read-aloud stopped.');
+      return;
+    }
+    const utterance = new window.SpeechSynthesisUtterance(
+      verses.map(item => `${currentBook.name} ${activeTab.chapter}:${item.verse}. ${item.content}`).join(' '),
+    );
+    utterance.rate = 0.92;
+    utterance.onend = () => {
+      speechRef.current = null;
+      setAudioPlaying(false);
+    };
+    speechRef.current = utterance;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    setAudioPlaying(true);
+    onShowNotice('Reading chapter aloud.');
+  }
+
+  function handlePrevNext(delta) {
+    const target = getChapterNavTarget(books, currentBook, activeTab.chapter, delta);
+    if (!target) {
+      return;
+    }
+
+    onUpdateLocation({
+      bookValue: target.book.value,
+      chapter: target.chapter,
+      verse: 1,
+    });
+  }
+
+  function handleScrollToTop() {
+    const scroller = readerScrollRef.current;
+    if (scroller) {
+      scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleShareChapter() {
+    if (!verses.length) {
+      return;
+    }
+    const payload = [
+      `${currentBook.name} ${activeTab.chapter} (${currentVersion.name})`,
+      ...verses.map(item => `${item.verse}. ${item.content}`),
+    ].join('\n');
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${currentBook.name} ${activeTab.chapter}`,
+          text: payload,
+        });
+        onShowNotice('Chapter shared.');
+        return;
+      } catch (error) {
+        // Fall back to copy.
+      }
+    }
+    const ok = await copyText(payload);
+    onShowNotice(ok ? 'Chapter copied to clipboard.' : 'Share is not available in this browser.');
+  }
+
+  function clearVerseSelection() {
+    setSelectedVerse(null);
+    setNoteEditorOpen(false);
+    setHighlightPaletteOpen(false);
+  }
+
+  function handleReaderHistoryStep(delta) {
+    const nextIndex = readerHistoryState.index + delta;
+    const nextLocation = readerHistoryState.items[nextIndex];
+    if (!nextLocation) {
+      return;
+    }
+    skipHistoryCaptureRef.current = true;
+    setReaderHistoryState(prev => ({ ...prev, index: nextIndex }));
+    onOpenLocation(nextLocation);
+  }
+
+  const canGoBack = readerHistoryState.index > 0;
+  const canGoForward = readerHistoryState.index < readerHistoryState.items.length - 1;
+  const readerChapterActionsHidden = false;
+
+  return (
+    <section
+      className={`reader-workspace reader-clean-reading ${cleanChromeVisible ? 'reader-clean-chrome-visible' : ''} ${readerChapterActionsHidden ? 'reader-actions-hidden' : 'reader-actions-visible'}`}
+    >
+      <div className='reader-mobile-header'>
+        <button type='button' className='reader-mobile-back' onClick={() => handlePrevNext(-1)} aria-label='Previous chapter'>
+          <ChevronLeft size={24} aria-hidden='true' />
+        </button>
+        <div className='reader-mobile-heading'>
+          <strong>Bible Reader</strong>
+          <span>{`${currentBook.name} ${activeTab.chapter}`}</span>
+        </div>
+        <div className='reader-mobile-header-icons'>
+          <BookOpen size={25} aria-hidden='true' />
+        </div>
+      </div>
+
+      <div
+        className='reader-top-chrome is-visible'
+      >
+        <div className='reader-top-strip'>
+          <div className='reader-tabs-bar'>
+            <div className='reader-tabs-nav' aria-label='Reader history'>
+              <button
+                type='button'
+                className='reader-tabs-nav-btn'
+                disabled={!canGoBack}
+                onClick={() => handleReaderHistoryStep(-1)}
+                title='Go back'
+                aria-label='Go back'
+              >
+                <ChevronLeft size={16} aria-hidden='true' />
+              </button>
+              <button
+                type='button'
+                className='reader-tabs-nav-btn'
+                disabled={!canGoForward}
+                onClick={() => handleReaderHistoryStep(1)}
+                title='Go forward'
+                aria-label='Go forward'
+              >
+                <ChevronRight size={16} aria-hidden='true' />
+              </button>
+            </div>
+            <div className='reader-tabs-list'>
+              {tabs.map(tab => (
+                <div
+                  key={tab.id}
+                  className={`reader-tab-btn ${tab.id === activeTab.id ? 'active' : ''} ${tabBookMenuOpenFor === tab.id ? 'menu-open' : ''}`}
+                >
+                  <button type='button' className='reader-tab-main' onClick={() => onSelectTab(tab.id)}>
+                    <span>{`${getTabBookName(books, tab.bookValue)} ${tab.chapter}`}</span>
+                  </button>
+                  <button
+                    type='button'
+                    className='reader-tab-book'
+                    onClick={event => {
+                      const isOpen = tabBookMenuOpenFor === tab.id;
+                      if (isOpen) {
+                        setTabBookMenuOpenFor(null);
+                        setTabBookMenuAnchor(null);
+                        return;
+                      }
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      setTabBookMenuAnchor({ left: rect.left, top: rect.bottom + 6, width: 240 });
+                      setTabBookMenuOpenFor(tab.id);
+                    }}
+                    aria-expanded={tabBookMenuOpenFor === tab.id}
+                    aria-haspopup='listbox'
+                    title='Change book'
+                    aria-label={`Change book for ${getTabBookName(books, tab.bookValue)}`}
+                  >
+                    <ChevronDown size={12} aria-hidden='true' />
+                  </button>
+                  {tabBookMenuOpenFor === tab.id
+                    ? createPortal(
+                        <div
+                          className='reader-custom-menu__panel reader-tab-book-menu'
+                          style={{
+                            position: 'fixed',
+                            left: Math.max(8, Math.min(tabBookMenuAnchor?.left || 0, window.innerWidth - (tabBookMenuAnchor?.width || 240) - 8)),
+                            top: (tabBookMenuAnchor?.top || 0) + window.scrollY,
+                            width: tabBookMenuAnchor?.width || 240,
+                          }}
+                          role='listbox'
+                          aria-label='Bible books'
+                        >
+                          <div className='reader-custom-menu__panel-title'>Books</div>
+                          <div className='reader-custom-menu__list'>
+                            {[
+                              { label: 'Old Testament', type: 'old' },
+                              { label: 'New Testament', type: 'new' },
+                            ].map(section => {
+                              const sectionBooks = books.filter(book => book.type === section.type);
+                              if (!sectionBooks.length) {
+                                return null;
+                              }
+                              return (
+                                <div key={section.type} className={`reader-custom-menu__group ${section.type === 'old' ? 'is-old' : 'is-new'}`}>
+                                  <div className='reader-custom-menu__group-label'>{section.label}</div>
+                                  {sectionBooks.map(book => (
+                                    <button
+                                      key={book.value}
+                                      type='button'
+                                      role='option'
+                                      aria-selected={book.value === tab.bookValue}
+                                      className={`reader-custom-menu__option ${book.value === tab.bookValue ? 'is-active' : ''}`}
+                                      onClick={() => {
+                                        onSelectTab(tab.id);
+                                        onUpdateLocation({ bookValue: book.value, chapter: 1, verse: 1 });
+                                        setTabBookMenuOpenFor(null);
+                                        setTabBookMenuAnchor(null);
+                                      }}
+                                    >
+                                      <span className='reader-custom-menu__option-label'>{book.name}</span>
+                                      <span className='reader-custom-menu__option-hint'>{book.total}</span>
+                                      {book.value === tab.bookValue ? (
+                                        <Check size={14} className='reader-custom-menu__option-check' aria-hidden='true' />
+                                      ) : null}
+                                    </button>
+                                  ))}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>,
+                        document.body,
+                      )
+                    : null}
+                  {tabs.length > 1 ? (
+                    <button
+                      type='button'
+                      className='reader-tab-close'
+                      onClick={() => onCloseTab(tab.id)}
+                      aria-label={`Close ${tab.bookValue} ${tab.chapter} tab`}
+                    >
+                      <X size={12} aria-hidden='true' />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+              <button type='button' className='reader-tab-add' onClick={onAddTab}>
+                <span>New tab</span>
+                <Plus size={14} aria-hidden='true' />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <ReaderNavigation
+          activeTab={activeTab}
+          versions={versions}
+          books={books}
+          verses={verses}
+          chapterOptions={chapterOptions}
+          audioPlaying={audioPlaying}
+          searchText={searchText}
+          bibleSearchResults={readerSearchState.results}
+          bibleSearchLoading={readerSearchState.loading}
+          bibleSearchError={readerSearchState.error}
+          fontSize={fontSize}
+          fontFamily={fontFamily}
+          fontChoices={fontChoices}
+          readerTheme={readerTheme}
+          readerThemes={readerThemes}
+          onUpdateLocation={onUpdateLocation}
+          onSelectVerse={selectVerse}
+          onToggleAudio={handleToggleAudio}
+          onSearchText={setSearchText}
+          onOpenSearchResult={result => {
+            onUpdateLocation({
+              bookValue: result.book,
+              chapter: result.chapter,
+              verse: result.verse,
+            });
+          }}
+          onFontSize={onFontSize}
+          onFontFamily={onFontFamily}
+          onReaderTheme={onReaderTheme}
+          onToggleSidebar={onToggleSidebar}
+          onToggleMore={() => setChapterMoreOpen(open => !open)}
+          moreOpen={chapterMoreOpen}
+        />
+      </div>
+
+      <div className='reader-layout'>
+        <div className='reader-panel'>
+          <div className='reader-panel-header'>
+            <div>
+              <div className='reader-panel-eyebrow'>{currentVersion.name}</div>
+              <h2 className='reader-panel-title'>{`${currentBook.name} ${activeTab.chapter}`}</h2>
+            </div>
+            <div className='reader-panel-nav'>
+              <button
+                type='button'
+                className='reader-nav-btn'
+                onClick={() => handlePrevNext(-1)}
+                disabled={!previousChapterTarget}
+              >
+                <ChevronLeft size={20} aria-hidden='true' />
+                <span>Previous</span>
+              </button>
+              <button
+                type='button'
+                className='reader-nav-btn'
+                onClick={() => handlePrevNext(1)}
+                disabled={!nextChapterTarget}
+              >
+                <span>Next</span>
+                <ChevronRight size={20} aria-hidden='true' />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={readerScrollRef}
+            className='reader-verse-list'
+            style={{
+              '--reader-current-font-size': `${fontSize}px`,
+              '--reader-current-font-family': fontFamily,
+            }}
+            aria-live='polite'
+            onClick={event => {
+              if (!event.target.closest?.('.reader-verse-card')) {
+                clearVerseSelection();
+              }
+            }}
+          >
+            <div key={createLocationKey(activeReaderLocation)} className='reader-phone-content'>
+            <div className='reader-mobile-chapter-title'>
+              <div
+                className='reader-mobile-chapter-title-head'
+                role='button'
+                tabIndex={0}
+                onClick={event => {
+                  if (event.target.closest?.('.reader-chapter-float-actions')) {
+                    return;
+                  }
+                  setChapterFloatOpen(open => !open);
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setChapterFloatOpen(open => !open);
+                  }
+                }}
+                aria-expanded={chapterFloatOpen}
+                aria-label='Chapter title and actions'
+                title='Tap to show chapter actions'
+              >
+                <h1>{`${currentBook.name} ${activeTab.chapter}`}</h1>
+                <div className='reader-chapter-float-actions' aria-label='Chapter actions'>
+                  {chapterFloatOpen ? (
+                    <>
+                      <button
+                        type='button'
+                        className={`reader-chapter-float-btn ${chapterActions?.isLoved ? 'is-active' : ''}`}
+                        onClick={handleToggleChapterLove}
+                        aria-pressed={Boolean(chapterActions?.isLoved)}
+                        aria-label={chapterActions?.isLoved ? 'Remove love from chapter' : 'Love this chapter'}
+                        title={chapterActions?.isLoved ? 'Remove love' : 'Love chapter'}
+                      >
+                        <Heart size={18} aria-hidden='true' />
+                      </button>
+                      <button
+                        type='button'
+                        className={`reader-chapter-float-btn ${chapterActions?.isBookmarked ? 'is-active' : ''}`}
+                        onClick={handleToggleChapterBookmark}
+                        aria-pressed={Boolean(chapterActions?.isBookmarked)}
+                        aria-label={chapterActions?.isBookmarked ? 'Remove chapter bookmark' : 'Bookmark this chapter'}
+                        title={chapterActions?.isBookmarked ? 'Remove bookmark' : 'Bookmark chapter'}
+                      >
+                        <Bookmark size={18} aria-hidden='true' />
+                      </button>
+                      <button
+                        type='button'
+                        className={`reader-chapter-float-btn ${chapterActions?.note ? 'is-active' : ''}`}
+                        onClick={() => setChapterNoteOpen(open => !open)}
+                        aria-expanded={chapterNoteOpen}
+                        aria-label='Note for this chapter'
+                        title='Chapter note'
+                      >
+                        <StickyNote size={18} aria-hidden='true' />
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+              <span>{currentVersion.name}</span>
+            </div>
+            {loading ? (
+              <div className='reader-state reader-state-loading'>
+                <div className='reader-spinner' aria-hidden='true' />
+                <strong>Loading chapter...</strong>
+                <span>Preparing {currentBook.name} {activeTab.chapter}.</span>
+              </div>
+            ) : error ? (
+              <div className='reader-state reader-state-error' role='alert'>
+                <strong>Chapter unavailable</strong>
+                <span>{error}</span>
+              </div>
+            ) : verses.length ? (
+              verses.map(verse => {
+                const location = locationForVerse(activeTab, verse.verse);
+                const key = createLocationKey(location);
+                const highlight = highlights[key]?.color;
+                const note = notes[key]?.text;
+                const isSelected = selectedVerse === verse.verse;
+                const textColor = highlight ? getReadableTextColor(highlight) : undefined;
+                const isBookmarked = Boolean(bookmarks[key]);
+
+                return (
+                  <VerseItem
+                    key={key}
+                    verse={verse}
+                    bookName={currentBook.name}
+                    chapter={activeTab.chapter}
+                    location={location}
+                    locationKey={key}
+                    isSelected={isSelected}
+                    isBookmarked={isBookmarked}
+                    highlight={highlight}
+                    highlightColors={HIGHLIGHT_COLORS}
+                    note={note}
+                    noteDraft={noteDraft}
+                    noteEditorOpen={noteEditorOpen}
+                    highlightPaletteOpen={highlightPaletteOpen}
+                    fontSize={fontSize}
+                    fontFamily={fontFamily}
+                    textColor={textColor}
+                    setRef={element => {
+                      verseRefs.current[verse.verse] = element;
+                    }}
+                    onSelect={selectVerse}
+                    onToggleHighlightPalette={() => {
+                      setHighlightPaletteOpen(open => !open);
+                      setNoteEditorOpen(false);
+                    }}
+                    onHighlight={(targetLocation, color) => {
+                      onHighlight(targetLocation, color);
+                      onShowNotice(color ? 'Verse highlighted and saved.' : 'Highlight removed.');
+                      setHighlightPaletteOpen(false);
+                    }}
+                    onBookmark={handleBookmarkVerse}
+                    onToggleNoteEditor={() => {
+                      setNoteEditorOpen(open => !open);
+                      setHighlightPaletteOpen(false);
+                    }}
+                    onNoteDraft={setNoteDraft}
+                    onSaveNote={handleSaveCurrentNote}
+                    onCancelNote={() => setNoteEditorOpen(false)}
+                    onCopy={handleCopyVerse}
+                    onShare={handleShareVerse}
+                  />
+                );
+              })
+            ) : (
+              <div className='reader-state reader-state-empty'>
+                <strong>No verses to display</strong>
+                <span>
+                  {`${currentBook.name} ${activeTab.chapter} did not return verse text.`}
+                </span>
+              </div>
+            )}
+            </div>
+
+          </div>
+          {!loading && !error ? (
+            <footer
+              className={`reader-chapter-footer ${readerChapterActionsHidden ? 'is-hidden' : 'is-visible'}`}
+              aria-label='Chapter actions and navigation'
+            >
+              <button
+                type='button'
+                className='reader-chapter-nav-btn'
+                onClick={() => handlePrevNext(-1)}
+                disabled={!previousChapterTarget}
+              >
+                <ChevronLeft size={18} aria-hidden='true' />
+                <span>{previousChapterTarget ? `${previousChapterTarget.book.name} ${previousChapterTarget.chapter}` : 'Start'}</span>
+              </button>
+
+              <div className='reader-chapter-actions' aria-label={`${currentBook.name} ${activeTab.chapter} actions`}>
+                <button
+                  type='button'
+                  className={`reader-chapter-action-btn ${chapterActions?.isLoved ? 'is-active' : ''}`}
+                  onClick={handleToggleChapterLove}
+                  aria-pressed={Boolean(chapterActions?.isLoved)}
+                >
+                  <Heart size={17} aria-hidden='true' />
+                  <span>{chapterActions?.isLoved ? 'Loved' : 'Love'}</span>
+                </button>
+                <button
+                  type='button'
+                  className={`reader-chapter-action-btn ${chapterActions?.isBookmarked ? 'is-active' : ''}`}
+                  onClick={handleToggleChapterBookmark}
+                  aria-pressed={Boolean(chapterActions?.isBookmarked)}
+                >
+                  <Bookmark size={17} aria-hidden='true' />
+                  <span>{chapterActions?.isBookmarked ? 'Saved' : 'Bookmark'}</span>
+                </button>
+                <button
+                  type='button'
+                  className={`reader-chapter-action-btn ${chapterActions?.note ? 'is-active' : ''}`}
+                  onClick={() => setChapterNoteOpen(open => !open)}
+                  aria-expanded={chapterNoteOpen}
+                >
+                  <StickyNote size={17} aria-hidden='true' />
+                  <span>{chapterActions?.note ? 'Edit note' : 'Note'}</span>
+                </button>
+                <button
+                  type='button'
+                  className={`reader-chapter-action-btn reader-mobile-more-btn ${chapterMoreOpen ? 'is-active' : ''}`}
+                  onClick={() => setChapterMoreOpen(open => !open)}
+                  aria-expanded={chapterMoreOpen}
+                  aria-label='More reader controls'
+                >
+                  <MoreHorizontal size={18} aria-hidden='true' />
+                  <span>More</span>
+                </button>
+              </div>
+
+              <button
+                type='button'
+                className='reader-scroll-top-btn'
+                onClick={handleScrollToTop}
+                aria-label='Scroll to top'
+                title='Scroll to top'
+              >
+                <ArrowUp size={18} aria-hidden='true' />
+              </button>
+
+              <button
+                type='button'
+                className='reader-chapter-nav-btn is-next'
+                onClick={() => handlePrevNext(1)}
+                disabled={!nextChapterTarget}
+              >
+                <span>{nextChapterTarget ? `${nextChapterTarget.book.name} ${nextChapterTarget.chapter}` : 'End'}</span>
+                <ChevronRight size={18} aria-hidden='true' />
+              </button>
+            </footer>
+          ) : null}
+        </div>
+      </div>
+
+      {chapterMoreOpen ? (
+        <div className='reader-mobile-more-panel' aria-label='More reader controls'>
+                  <div className='reader-mobile-more-row reader-mobile-mode-row' aria-label='Reader audio and focus controls'>
+                    <span className='reader-mobile-more-icon' aria-hidden='true'>
+                      {audioPlaying ? <VolumeX size={16} aria-hidden='true' /> : <Volume2 size={16} aria-hidden='true' />}
+                    </span>
+                    <span className='reader-mobile-more-label'>Reading</span>
+                    <div className='reader-mobile-mode-segment reader-mobile-action-segment' role='group' aria-label='Audio'>
+                      <button
+                        type='button'
+                        className={audioPlaying ? 'is-active' : ''}
+                        onClick={() => {
+                          handleToggleAudio();
+                          setChapterMoreOpen(false);
+                        }}
+                        aria-pressed={audioPlaying}
+                      >
+                        Audio
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className='reader-mobile-more-row reader-mobile-font-row' aria-label='Reader font size'>
+                    <span className='reader-mobile-more-icon' aria-hidden='true'>
+                      <Type size={16} aria-hidden='true' />
+                    </span>
+                    <span className='reader-mobile-more-label'>Text size</span>
+                    <div className='reader-mobile-font-inline'>
+                      <button
+                        type='button'
+                        className='reader-mobile-more-control'
+                        onClick={() => onFontSize(Math.max(15, Number(fontSize || 19) - 2))}
+                        disabled={fontSize <= 15}
+                        aria-label='Decrease reader font size'
+                      >
+                        <Minus size={15} aria-hidden='true' />
+                      </button>
+                      <span className='reader-mobile-font-value' aria-hidden='true'>
+                        {Number(fontSize || 19)}px
+                      </span>
+                      <button
+                        type='button'
+                        className='reader-mobile-more-control'
+                        onClick={() => onFontSize(Math.min(30, Number(fontSize || 19) + 2))}
+                        disabled={fontSize >= 30}
+                        aria-label='Increase reader font size'
+                      >
+                        <Plus size={15} aria-hidden='true' />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className='reader-mobile-more-row reader-mobile-font-family-row' aria-label='Reader font family'>
+                    <span className='reader-mobile-more-icon' aria-hidden='true'>
+                      <Type size={16} aria-hidden='true' />
+                    </span>
+                    <span className='reader-mobile-more-label'>Font</span>
+                    <label className='reader-mobile-more-control reader-mobile-font-choice reader-mobile-font-select'>
+                      <span>{fontChoices.find(choice => choice.family === fontFamily)?.label || 'Font'}</span>
+                      <select
+                        value={fontFamily}
+                        onChange={event => onFontFamily(event.target.value)}
+                        aria-label='Reader font'
+                      >
+                        {fontChoices.map(choice => (
+                          <option key={choice.id} value={choice.family}>
+                            {choice.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className='reader-mobile-more-row reader-mobile-theme-row' aria-label='Reader themes'>
+                    <span className='reader-mobile-more-icon' aria-hidden='true'>
+                      <Palette size={16} aria-hidden='true' />
+                    </span>
+                    <span className='reader-mobile-more-label'>Theme</span>
+                    <div className='reader-mobile-theme-swatches'>
+                      {readerThemes.map(theme => (
+                        <button
+                          key={theme.id}
+                          type='button'
+                          className={`reader-mobile-theme-swatch ${readerTheme === theme.id ? 'is-active' : ''}`}
+                          style={{ background: theme.background, color: theme.text }}
+                          onClick={() => onReaderTheme(theme.id)}
+                          aria-label={theme.name}
+                          title={theme.name}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {onThemeMode ? (
+                    <div className='reader-mobile-more-row reader-mobile-mode-row' aria-label='Display mode'>
+                      <span className='reader-mobile-more-icon' aria-hidden='true'>
+                        {themeMode === 'dark' ? <Moon size={16} aria-hidden='true' /> : <Sun size={16} aria-hidden='true' />}
+                      </span>
+                      <span className='reader-mobile-more-label'>Mode</span>
+                      <div className='reader-mobile-mode-segment' role='group' aria-label='Light or dark mode'>
+                        <button
+                          type='button'
+                          className={themeMode === 'light' ? 'is-active' : ''}
+                          onClick={() => onThemeMode('light')}
+                          aria-pressed={themeMode === 'light'}
+                        >
+                          Light
+                        </button>
+                        <button
+                          type='button'
+                          className={themeMode === 'dark' ? 'is-active' : ''}
+                          onClick={() => onThemeMode('dark')}
+                          aria-pressed={themeMode === 'dark'}
+                        >
+                          Dark
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className='reader-mobile-more-row reader-mobile-link-row' aria-label='Share'>
+                    <span className='reader-mobile-more-icon' aria-hidden='true'>
+                      <Share2 size={16} aria-hidden='true' />
+                    </span>
+                    <span className='reader-mobile-more-label'>Share</span>
+                    <button type='button' className='reader-mobile-more-link' onClick={handleShareChapter}>
+                      Share chapter
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {chapterNoteOpen || chapterActions?.note ? (
+                <div className='reader-chapter-note-panel'>
+                  {chapterNoteOpen ? (
+                    <>
+                      <label className='reader-chapter-note-field'>
+                        <span>{`Note for ${currentBook.name} ${activeTab.chapter}`}</span>
+                        <textarea
+                          rows={4}
+                          value={chapterNoteDraft}
+                          spellCheck
+                          placeholder='Write a note for this chapter'
+                          onChange={event => setChapterNoteDraft(event.target.value)}
+                        />
+                      </label>
+                      <div className='reader-chapter-note-actions'>
+                        <button type='button' className='reader-chapter-action-btn is-active' onClick={handleSaveCurrentChapterNote}>
+                          Save note
+                        </button>
+                        <button type='button' className='reader-chapter-action-btn' onClick={() => setChapterNoteOpen(false)}>
+                          Cancel
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button type='button' className='reader-chapter-note-display' onClick={() => setChapterNoteOpen(true)}>
+                      <StickyNote size={16} aria-hidden='true' />
+                      <span>{chapterActions.note}</span>
+                    </button>
+                  )}
+                </div>
+              ) : null}
+    </section>
+  );
+}

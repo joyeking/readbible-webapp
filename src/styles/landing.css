@@ -1,0 +1,994 @@
+﻿/*
+ * Landing page - "Quiet Sacred Editorial".
+ *
+ * Warm parchment ground, thin structural borders instead of drop shadows,
+ * serif display type over a modern sans, restrained 6-12px radii, and slow
+ * fade-in motion. Dark mode is the same identity lit for night reading.
+ *
+ * Accent panels take solid full-box backgrounds from the project palette:
+ *   Rangitoto #30331E | Excellence #22616D | Super Leaf Brown #B35B11
+ *   Juniper Ash #7C8984 | Bright Chambray #ABBEC9 | Freeze Up #DFE8F6
+ */
+
+.landing {
+  --lg-bg: #f4f0e6;
+  --lg-surface: #faf7ee;
+  --lg-inset: #ebe5d6;
+  --lg-text: #1f2320;
+  --lg-muted: #6b675d;
+  --lg-border: #d8d0bd;
+  --lg-accent: #30331e;
+
+  /* Active/hover state colour for the landing nav and interactive rows.
+     Light mode uses the project green. Kept separate from --lg-accent so a
+     change to button/accent styling can never silently move the active state. */
+  --lg-active: #0f766e;
+  --lg-active-hover: #0b5c56;
+  --lg-active-contrast: #faf7ee;
+
+  --lg-rangitoto: #30331e;
+  --lg-excellence: #22616d;
+  --lg-leafbrown: #b35b11;
+  --lg-juniper: #7c8984;
+  --lg-chambray: #abbec9;
+  --lg-freeze: #dfe8f6;
+
+  /* Filled background for the hero's daily-verse plate. Deliberately a step
+     deeper than --lg-surface so the box reads as the hero's focal point. */
+  --lg-plate: #e9e2d1;
+
+  --lg-serif: 'Cormorant Garamond', 'EB Garamond', Garamond, Georgia, 'Times New Roman', serif;
+  --lg-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  min-height: 100vh;
+  background: var(--lg-bg);
+  color: var(--lg-text);
+  font-family: var(--lg-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dark mode is the same design read at night: the stone palette shared with
+ * the rest of the app, not a warm-parchment variant. */
+.app-root.theme-dark .landing,
+.theme-dark .landing {
+  --lg-bg: #16181a;
+  --lg-surface: #1c1f21;
+  --lg-inset: #22262a;
+  --lg-text: #ece7dc;
+  --lg-muted: #a7a196;
+  --lg-border: #363a3d;
+  --lg-accent: #cfd8dd;
+  --lg-plate: #23272a;
+
+  /* Dark mode active state is beige, per the design reference. */
+  --lg-active: #e8dcc0;
+  --lg-active-hover: #f4ecd9;
+  --lg-active-contrast: #241c15;
+}
+
+.landing *,
+.landing *::before,
+.landing *::after {
+  box-sizing: border-box;
+}
+
+/* Zero default block margins at zero specificity so component rules win.
+ * A plain `.landing p { margin: 0 }` selector scores (0,1,1) and silently beat
+ * every (0,1,0) class rule, collapsing the hero to zero vertical rhythm. */
+:where(.landing) :where(h1, h2, h3, p, figure, blockquote) {
+  margin: 0;
+}
+
+.landing button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.landing :is(button, a):focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 3px;
+}
+
+.landing svg {
+  flex-shrink: 0;
+  stroke-width: 1.6;
+}
+
+/* ------------------------------------------------------------------ Buttons */
+.landing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 12px 22px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+}
+
+.landing-btn--primary {
+  background: var(--lg-accent);
+  color: #faf7ee;
+  border-color: var(--lg-accent);
+}
+
+.landing-btn--primary:hover {
+  background: color-mix(in srgb, var(--lg-accent) 86%, var(--lg-text));
+  border-color: color-mix(in srgb, var(--lg-accent) 86%, var(--lg-text));
+}
+
+.theme-dark .landing-btn--primary,
+.app-root.theme-dark .landing-btn--primary {
+  color: #16181a;
+}
+
+/* Secondary: parchment with a thin border. */
+.landing-btn--outline {
+  background: transparent;
+  color: var(--lg-text);
+  border-color: var(--lg-border);
+}
+
+.landing-btn--outline:hover {
+  background: var(--lg-inset);
+  border-color: var(--lg-muted);
+}
+
+.landing-btn--ghost {
+  background: transparent;
+  color: var(--lg-text);
+  border-color: transparent;
+  padding-inline: 12px;
+}
+
+.landing-btn--ghost:hover {
+  color: var(--lg-muted);
+}
+
+.landing-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--lg-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lg-text);
+  transition: background-color 200ms ease;
+}
+
+.landing-icon-btn:hover {
+  background: var(--lg-inset);
+}
+
+/* -------------------------------------------------------------- Typography */
+.landing-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+.landing-section-head {
+  max-width: 620px;
+  margin-bottom: 40px;
+}
+
+.landing-section-head h2 {
+  margin-top: 14px;
+  font-family: var(--lg-serif);
+  font-size: clamp(28px, 3.6vw, 42px);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+
+/* --------------------------------------------------------------------- Nav */
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--lg-bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--lg-border);
+}
+
+.landing-nav__inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: min(100% - 48px, 1240px);
+  margin: 0 auto;
+  padding: 18px 0;
+}
+
+.landing-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+}
+
+.landing-brand__logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+.landing-brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.landing-brand__text strong {
+  font-family: var(--lg-serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.landing-brand__text small {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+.landing-nav__links {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.landing-nav__link {
+  position: relative;
+  display: inline-block;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--lg-muted);
+  transition: color 200ms ease;
+}
+
+.landing-nav__link:focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 4px;
+}
+
+.landing-nav__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms ease;
+}
+
+/* Active/hover uses the dedicated --lg-active tokens: green in light mode,
+ * beige in dark mode. Never derive this from --lg-accent, which is why the
+ * active colour kept drifting whenever the accent palette changed. */
+.landing-nav__link:hover,
+.landing-nav__link:focus-visible,
+.landing-nav__link[aria-current='page'] {
+  color: var(--lg-active);
+}
+
+.landing-nav__link:hover::after,
+.landing-nav__link:focus-visible::after,
+.landing-nav__link[aria-current='page']::after {
+  transform: scaleX(1);
+  background: var(--lg-active);
+}
+
+.landing-nav__link[aria-current='page'] {
+  font-weight: 600;
+}
+
+.landing-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.landing-nav__toggle {
+  display: none;
+}
+
+.landing-nav__sheet {
+  display: none;
+  flex-direction: column;
+  background: var(--lg-surface);
+  border-top: 1px solid var(--lg-border);
+}
+
+.landing-nav__sheet button,
+.landing-nav__sheet a {
+  padding: 15px 24px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--lg-border);
+  font-size: 15px;
+}
+
+.landing-nav__sheet button:hover,
+.landing-nav__sheet a:hover {
+  color: var(--lg-active);
+  background: var(--lg-inset);
+}
+
+.landing-nav__sheet button:last-child,
+.landing-nav__sheet a:last-child {
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------------- Hero */
+.landing-main {
+  width: min(100% - 48px, 1240px);
+  margin: 0 auto;
+}
+
+.landing-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 96px 0 88px;
+}
+
+.landing-hero__title {
+  margin-top: 20px;
+  font-family: var(--lg-serif);
+  font-size: clamp(44px, 7.2vw, 82px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.landing-hero__lede {
+  max-width: 46ch;
+  margin-top: 22px;
+  font-size: 17px;
+  color: var(--lg-muted);
+}
+
+.landing-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+.landing-hero__ref {
+  margin-top: 40px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+/* Desktop download buttons, directly beneath the hero's primary action. */
+.landing-hero__downloads {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.landing-hero__downloads-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+.landing-hero__downloads-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.landing-btn--download {
+  min-height: 42px;
+  padding: 10px 20px;
+  font-size: 13px;
+}
+
+.landing-btn--download:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Framed editorial plate - imagery stays secondary, as in the identity.
+ * `<figure>` carries a UA margin (1em 40px); reset it so the plate is centred
+ * and the vertical rhythm below the hero reference is the one declared here. */
+.landing-plate {
+  width: min(100%, 620px);
+  margin: 56px auto 0;
+}
+
+.landing-plate__frame {
+  padding: 44px 46px;
+  border: 1px solid var(--lg-border);
+  border-radius: 12px;
+  background: var(--lg-plate);
+}
+
+.landing-plate__eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+.landing-plate__quote {
+  margin-top: 20px;
+  font-family: var(--lg-serif);
+  font-size: clamp(20px, 2.6vw, 27px);
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--lg-text);
+}
+
+.landing-plate__caption {
+  margin-top: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+.landing-plate__aside {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--lg-muted);
+}
+
+/* ------------------------------------------- Middle: full-colour feature panels
+ * The whole box is filled with the palette colour - no gradient, no shadow.
+ * Text sits in warm ivory so each panel reads as a calm, flat editorial plate.
+ */
+.landing-features {
+  padding: 88px 0;
+  border-top: 1px solid var(--lg-border);
+}
+
+.landing-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+
+.landing-feature {
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  padding: 38px 34px 32px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #f7f4ec;
+  transition: transform 320ms ease, border-color 320ms ease;
+}
+
+.landing-feature:hover {
+  transform: translateY(-3px);
+  border-color: rgba(250, 247, 238, 0.34);
+}
+
+.landing-feature--rangitoto {
+  background: var(--lg-rangitoto);
+}
+
+.landing-feature--excellence {
+  background: var(--lg-excellence);
+}
+
+.landing-feature--leafbrown {
+  background: var(--lg-leafbrown);
+}
+
+.landing-feature__number {
+  font-family: var(--lg-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  opacity: 0.72;
+}
+
+.landing-feature__icon {
+  margin: 34px 0 22px;
+  opacity: 0.9;
+}
+
+.landing-feature h3 {
+  font-family: var(--lg-serif);
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+.landing-feature p {
+  max-width: 30ch;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(247, 244, 236, 0.82);
+}
+
+.landing-feature__arrow {
+  display: inline-flex;
+  margin-top: auto;
+  padding-top: 30px;
+  color: rgba(247, 244, 236, 0.72);
+  transition: transform 300ms ease;
+}
+
+.landing-feature:hover .landing-feature__arrow {
+  transform: translateX(5px);
+}
+
+/* -------------------------------------------- Product: reader, shown gradually */
+.landing-reader {
+  padding: 88px 0;
+  border-top: 1px solid var(--lg-border);
+}
+
+.landing-reader__frame {
+  border: 1px solid var(--lg-border);
+  border-radius: 10px;
+  background: var(--lg-surface);
+  overflow: hidden;
+}
+
+.landing-reader__chrome {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--lg-border);
+  background: var(--lg-inset);
+}
+
+.landing-reader__dots {
+  display: flex;
+  gap: 5px;
+}
+
+.landing-reader__dots::before,
+.landing-reader__dots::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lg-border);
+}
+
+.landing-reader__url {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--lg-muted);
+}
+
+.landing-reader__body {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 210px;
+}
+
+.landing-reader__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px 14px;
+  border-right: 1px solid var(--lg-border);
+}
+
+.landing-reader__nav span {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--lg-muted);
+}
+
+.landing-reader__nav .is-active {
+  background: var(--lg-inset);
+  color: var(--lg-text);
+  font-weight: 600;
+}
+
+.landing-reader__page {
+  padding: 32px 36px 40px;
+}
+
+.landing-reader__ref {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+.landing-reader__page h3 {
+  margin: 8px 0 22px;
+  font-family: var(--lg-serif);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.landing-reader__verse {
+  font-family: var(--lg-serif);
+  font-size: 17px;
+  line-height: 1.72;
+  color: var(--lg-text);
+}
+
+.landing-reader__verse + .landing-reader__verse {
+  margin-top: 12px;
+}
+
+.landing-reader__verse sup {
+  margin-right: 7px;
+  font-family: var(--lg-sans);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--lg-muted);
+  vertical-align: super;
+}
+
+.landing-reader__utility {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 18px;
+  border-left: 1px solid var(--lg-border);
+  background: var(--lg-inset);
+}
+
+.landing-reader__utility > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+.landing-reader__utility p {
+  font-family: var(--lg-serif);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--lg-text);
+}
+
+.landing-reader__utility small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--lg-muted);
+}
+
+.landing-reader__tagline {
+  margin-top: 30px;
+  text-align: center;
+  font-family: var(--lg-serif);
+  font-size: clamp(20px, 2.6vw, 27px);
+  font-style: italic;
+  color: var(--lg-muted);
+}
+
+
+/* ------------------------------------------- A personal rhythm, kept subtle */
+.landing-rhythm {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: 64px;
+  padding: 96px 0;
+  border-top: 1px solid var(--lg-border);
+}
+
+.landing-rhythm__copy h2 {
+  margin: 14px 0 18px;
+  font-family: var(--lg-serif);
+  font-size: clamp(28px, 3.6vw, 42px);
+  font-weight: 500;
+  line-height: 1.18;
+}
+
+.landing-rhythm__copy > p {
+  max-width: 48ch;
+  font-size: 16px;
+  color: var(--lg-muted);
+}
+
+.landing-rhythm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.landing-rhythm__card {
+  border: 1px solid var(--lg-border);
+  border-radius: 10px;
+  background: var(--lg-surface);
+  overflow: hidden;
+}
+
+.landing-rhythm__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--lg-border);
+  color: var(--lg-muted);
+}
+
+.landing-rhythm__row:last-child {
+  border-bottom: 0;
+}
+
+.landing-rhythm__row > span {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  line-height: 1.4;
+}
+
+.landing-rhythm__row strong {
+  font-family: var(--lg-serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--lg-text);
+}
+
+.landing-rhythm__row small {
+  font-size: 12px;
+  color: var(--lg-muted);
+}
+
+/* ----------------------------------------------------------------- Closing */
+.landing-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 100px 24px 104px;
+  border-top: 1px solid var(--lg-border);
+}
+
+.landing-cta h2 {
+  max-width: 20ch;
+  margin: 18px 0 0;
+  font-family: var(--lg-serif);
+  font-size: clamp(30px, 4.2vw, 50px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.landing-cta__lede {
+  max-width: 46ch;
+  margin-top: 20px;
+  font-size: 16px;
+  color: var(--lg-muted);
+}
+
+.landing-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+/* ----------------------------------------------------------------- Footer */
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+  width: min(100% - 48px, 1240px);
+  margin: 0 auto;
+  padding: 40px 0 52px;
+  border-top: 1px solid var(--lg-border);
+}
+
+.landing-brand--footer {
+  margin-right: 0;
+}
+
+.landing-footer__line {
+  max-width: 44ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--lg-muted);
+}
+
+.landing-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-left: auto;
+}
+
+.landing-footer__links button,
+.landing-footer__links a {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--lg-muted);
+  transition: color 200ms ease;
+}
+
+.landing-footer__links button:hover,
+.landing-footer__links a:hover {
+  color: var(--lg-active);
+}
+
+/* ------------------------------------------------------------------ Motion
+ * Slow, subtle, purposeful. The interface should feel still.
+ */
+.landing-reveal {
+  opacity: 0;
+  animation: landing-reveal 900ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes landing-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-reveal {
+    animation: none;
+    opacity: 1;
+  }
+
+  .landing *,
+  .landing *::before,
+  .landing *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------- Responsive */
+@media (max-width: 1080px) {
+  .landing-reader__body {
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+
+  .landing-reader__utility {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-nav__links,
+  .landing-nav__actions .landing-btn--ghost {
+    display: none;
+  }
+
+  .landing-nav__toggle {
+    display: inline-flex;
+  }
+
+  .landing-nav__sheet {
+    display: flex;
+  }
+
+  .landing-rhythm {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-main,
+  .landing-nav__inner,
+  .landing-footer {
+    width: min(100% - 36px, 1240px);
+  }
+
+  .landing-hero {
+    padding: 64px 0 60px;
+  }
+
+  .landing-features,
+  .landing-reader,
+  .landing-rhythm {
+    padding: 64px 0;
+  }
+
+  .landing-feature {
+    min-height: 0;
+    padding: 30px 26px 26px;
+  }
+
+  .landing-reader__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-reader__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--lg-border);
+  }
+
+  .landing-reader__page {
+    padding: 26px 22px 32px;
+  }
+
+  .landing-plate__frame {
+    padding: 30px 26px;
+  }
+
+  .landing-footer__links {
+    margin-left: 0;
+  }
+}
+
+
+
+
+/* Feature panels are real router links: reset anchor chrome, keep the box fill. */
+.landing-feature {
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.landing-feature:focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 3px;
+}
+
+.landing-feature h3,
+.landing-feature p,
+.landing-feature span {
+  color: inherit;
+}
+

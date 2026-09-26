@@ -1,0 +1,525 @@
+/* ==========================================================================
+ * Reading Plans page - authoritative layout.
+ *
+ * WHY THIS FILE EXISTS
+ * The plan cards accumulated ~70 competing rules across app.css and home.css
+ * (five generations of `home-plan-card` / `home-plan-book` / `home-plan-row`
+ * definitions, several with `!important`). The result was cards whose book tab
+ * was forced to `width: 100%` + `align-self: stretch` inside an
+ * `align-items: center !important` flex column, so the layout fought itself.
+ *
+ * Rather than keep patching individual rules, this file re-declares the whole
+ * plans layout in one place and is imported LAST, so it always wins. The
+ * `!important` flags below are load-bearing: they out-rank the legacy rules in
+ * app.css that this file replaces. Do not remove them without deleting the
+ * matching legacy rules first.
+ * ========================================================================== */
+
+/* Tailwind preflight already sets border-box globally, but the plan cards rely
+ * on it heavily for their grid; declaring it keeps the page self-contained. */
+.plans-page,
+.plans-page *,
+.plans-page *::before,
+.plans-page *::after {
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------- Page shell */
+
+.app-root .rb-dashboard.plans-page {
+  display: block !important;
+  width: min(100%, 1320px);
+  max-width: none;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  container-type: inline-size;
+}
+
+.plans-page .rb-dashboard-center,
+.plans-page .plans-page-center {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.plans-page .plans-shell,
+.plans-page .home-section-plans {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  padding: 24px !important;
+  border-radius: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.plans-page .home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ Header */
+
+.plans-page .plans-header {
+  display: flex;
+  flex-direction: row !important;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.plans-page .plans-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.plans-page .home-section-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rb-dash-muted);
+}
+
+.plans-page .home-section-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  line-height: 1.2;
+  color: var(--rb-dash-text);
+}
+
+.plans-page .home-section-subtitle {
+  max-width: 62ch;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--rb-dash-muted);
+}
+
+/* ------------------------------------------------------------------- Notice */
+
+.plans-page .plans-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--rb-dash-border);
+  border-radius: 12px;
+  background: var(--rb-dash-inset);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--rb-dash-muted);
+}
+
+.plans-page .plans-notice-btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--rb-dash-border);
+  border-radius: 10px;
+  background: var(--rb-dash-surface);
+  color: var(--rb-dash-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- Card grid */
+
+.plans-page .home-plan-row {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)) !important;
+  align-items: stretch !important;
+  gap: 16px !important;
+}
+
+/* ---------------------------------------------------------------- Plan card
+ * A flex COLUMN with stretch alignment. The book is a compact tag on its own
+ * row; the body fills the rest. This is the layout the legacy rules broke:
+ * they forced `width:100%` + `align-self:stretch` on the book while the card
+ * was `align-items:center !important`, so the tag stretched and the text
+ * collapsed. */
+.plans-page .home-plan-card,
+.plans-page .plans-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch !important;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0 !important;
+  height: 100%;
+  min-height: 0 !important;
+  padding: 16px !important;
+  overflow: hidden;
+  border-radius: 16px !important;
+  border: 1px solid var(--rb-dash-border) !important;
+  background: var(--rb-dash-surface) !important;
+  color: var(--rb-dash-text) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.plans-page .home-plan-card:hover,
+.plans-page .plans-card:hover {
+  transform: translateY(-2px) !important;
+  border-color: color-mix(in srgb, var(--rb-dash-accent) 45%, var(--rb-dash-border)) !important;
+  box-shadow: var(--rb-dash-shadow) !important;
+}
+
+.plans-page .plans-card.is-selected {
+  outline: 2px solid var(--rb-dash-accent);
+  outline-offset: 2px;
+}
+
+.plans-page .plans-card.is-finished {
+  opacity: 0.85;
+}
+
+/* Book tag: a pill, NOT a stretched column. */
+.plans-page .home-plan-book,
+.plans-page .plans-card .home-plan-book {
+  align-self: flex-start !important;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  height: auto !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  background: var(--rb-dash-inset) !important;
+  color: var(--rb-dash-text) !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plans-page .home-plan-body,
+.plans-page .plans-card .home-plan-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.plans-page .plans-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.plans-page .plans-card-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.plans-page .home-plan-title,
+.plans-page .plans-card .home-plan-title {
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  color: var(--rb-dash-text) !important;
+}
+
+.plans-page .home-plan-meta,
+.plans-page .plans-card .home-plan-meta {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--rb-dash-muted) !important;
+}
+
+/* ------------------------------------------------------------ Card controls */
+
+.plans-page .plans-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.plans-page .plans-card-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0;
+  border: 1px solid var(--rb-dash-border);
+  border-radius: 10px;
+  background: var(--rb-dash-inset);
+  color: var(--rb-dash-muted);
+  cursor: pointer;
+}
+
+.plans-page .plans-card-icon-btn:hover,
+.plans-page .plans-card-icon-btn.is-open {
+  background: color-mix(in srgb, var(--rb-dash-accent) 14%, var(--rb-dash-inset));
+  border-color: color-mix(in srgb, var(--rb-dash-accent) 40%, var(--rb-dash-border));
+  color: var(--rb-dash-accent-strong);
+}
+
+.plans-page .plans-card-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plans-page .plans-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rb-dash-accent) 12%, var(--rb-dash-inset));
+  color: var(--rb-dash-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.plans-page .plans-card-cta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.plans-page .plans-card-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--rb-dash-border);
+  background: var(--rb-dash-cta-bg);
+  color: var(--rb-dash-cta-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.plans-page .plans-card-cta-btn:hover {
+  background: var(--rb-dash-cta-bg-strong);
+  border-color: color-mix(in srgb, var(--rb-dash-accent) 36%, var(--rb-dash-border));
+}
+
+.plans-page .plans-card-cta-btn.is-ghost {
+  background: transparent;
+  color: var(--rb-dash-cta-text);
+}
+
+.plans-page .plans-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rb-dash-border);
+}
+
+.plans-page .home-plan-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plans-page .home-plan-color-swatch {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  border: 1px solid var(--rb-dash-border);
+  cursor: pointer;
+}
+
+.plans-page .home-plan-color-swatch.is-selected {
+  box-shadow: 0 0 0 2px var(--rb-dash-surface), 0 0 0 4px currentColor;
+}
+
+/* "Create a plan" card matches the plan cards exactly. */
+.plans-page .home-plan-card-create,
+/* ----------------------------------------------------------- Creator form */
+
+.plans-page .home-plan-creator,
+.plans-page .plans-creator {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--rb-dash-border);
+  background: var(--rb-dash-surface);
+}
+
+.plans-page .plans-creator-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  color: var(--rb-dash-text);
+}
+
+.plans-page .home-plan-creator-grid,
+.plans-page .plans-creator-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.plans-page .home-plan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.plans-page .home-plan-field > span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--rb-dash-muted);
+}
+
+.plans-page .home-plan-field input,
+.plans-page .home-plan-field select {
+  min-width: 0;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--rb-dash-border);
+  background: var(--rb-dash-inset);
+  color: var(--rb-dash-text);
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.plans-page .home-plan-creator-actions,
+.plans-page .plans-creator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.plans-page .home-plan-create-btn,
+.plans-page .plans-create-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--rb-dash-accent) !important;
+  border: 1px solid var(--rb-dash-accent) !important;
+  color: var(--rb-dash-on-accent) !important;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plans-page .home-plan-create-btn:hover {
+  background: var(--rb-dash-accent-strong) !important;
+}
+
+.plans-page .home-plan-create-btn.is-ghost {
+  background: transparent !important;
+  color: var(--rb-dash-text) !important;
+  border-color: var(--rb-dash-border) !important;
+}
+
+/* -------------------------------------------------------------- Empty state */
+
+.plans-page .plans-page-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 20px;
+  border: 1px dashed var(--rb-dash-border);
+  border-radius: 16px;
+  color: var(--rb-dash-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+/* -------------------------------------------------------------- Responsive
+ * Only touch targets grow on phone widths; the card geometry above is the
+ * desktop design and must not be overridden. */
+@media (max-width: 720px) {
+  .plans-page .plans-shell,
+  .plans-page .home-section-plans {
+    padding: 16px !important;
+  }
+
+  .plans-page .home-plan-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .plans-page .home-plan-creator-grid,
+  .plans-page .plans-creator-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plans-page .plans-card-icon-btn {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .plans-page .plans-card-cta-btn {
+    min-height: 44px;
+  }
+}
+
+.plans-page .plans-card-create {
+  justify-content: center;
+  gap: 12px;
+  min-height: 132px !important;
+  background: transparent !important;
+  border: 1px dashed var(--rb-dash-border) !important;
+  box-shadow: none !important;
+}
+
+.plans-page .home-plan-card-create .home-plan-book {
+  background: color-mix(in srgb, var(--rb-dash-accent) 14%, var(--rb-dash-inset)) !important;
+  color: var(--rb-dash-text) !important;
+}
+

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Read Bible Web</title>
+  </head>
+  <body>
+    <div id="root">
+      <main class="boot-fallback">
+        <section class="boot-fallback__panel">
+          <p class="boot-fallback__eyebrow">ReadBible</p>
+          <h1>Starting the Bible reader...</h1>
+          <p>If this message stays visible, the app module did not finish loading.</p>
+        </section>
+      </main>
+    </div>
+    <script>
+      (function () {
+        function showBootError(message) {
+          var root = document.getElementById('root');
+          if (!root || document.body.dataset.reactMounted === 'true') {
+            return;
+          }
+          root.innerHTML =
+            '<main class="boot-fallback" role="alert"><section class="boot-fallback__panel">' +
+            '<p class="boot-fallback__eyebrow">ReadBible startup error</p>' +
+            '<h1>The app failed before React could render.</h1>' +
+            '<p>' +
+            String(message || 'Unknown startup error').replace(/[<>&]/g, function (character) {
+              return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[character];
+            }) +
+            '</p>' +
+            '</section></main>';
+        }
+
+        window.addEventListener('error', function (event) {
+          showBootError(event.message);
+        });
+
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event.reason;
+          showBootError(reason && reason.message ? reason.message : String(reason || 'Unhandled startup promise rejection'));
+        });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

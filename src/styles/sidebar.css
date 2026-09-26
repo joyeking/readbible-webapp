@@ -1,0 +1,239 @@
+/* ==========================================================================
+ * Sidebar — single source of truth for every rail colour.
+ *
+ * The rail had accumulated five generations of overrides across app.css that
+ * fought each other (unscoped `.sidebar` backgrounds, a "dark gray surface"
+ * pass, a "restore light-mode sidebar" pass, a mobile !important pass, and a
+ * final "single authoritative definition" pass). All of those colour rules
+ * have been removed; this file now owns them.
+ *
+ * Contract:
+ *   1. Every colour is a token. No literal colours below the token blocks.
+ *   2. Light mode is a warm parchment rail with charcoal ink; dark mode is the
+ *      near-black rail with cream ink. Both use the same geometry.
+ *   3. Text always comes from an opaque-enough token so labels stay readable
+ *      against the rail in both themes.
+ *   4. `!important` is deliberate on the rail + row states: app.css still
+ *      ships broad `.sidebar-*` geometry rules from the older passes.
+ * ========================================================================== */
+
+:root {
+  /* --- Dark rail (default) --- */
+  --rb-rail: #12100e;
+  --rb-rail-2: #0b0a09;
+  --rb-hairline: rgba(255, 241, 212, 0.1);
+  --rb-mark-bg: rgba(255, 241, 212, 0.07);
+
+  --rb-ink: #f6efe2;
+  --rb-ink-strong: #ffffff;
+  --rb-ink-muted: rgba(246, 239, 226, 0.55);
+  --rb-ink-row: rgba(246, 239, 226, 0.82);
+  --rb-ink-row-hover: rgba(255, 241, 212, 0.08);
+  --rb-ink-row-hover-2: rgba(255, 241, 212, 0.12);
+
+  --rb-active: #0f766e;
+  --rb-active-strong: #12897f;
+  --rb-on-active: #eafffb;
+}
+
+/* --- Light rail --- */
+.app-root.theme-light,
+.theme-light,
+body.theme-light {
+  --rb-rail: #f3ece3;
+  --rb-rail-2: #dcc9ae;
+  --rb-hairline: rgba(44, 44, 44, 0.16);
+  --rb-mark-bg: rgba(44, 44, 44, 0.07);
+
+  --rb-ink: #2c2c2c;
+  --rb-ink-strong: #16181a;
+  --rb-ink-muted: rgba(44, 44, 44, 0.68);
+  --rb-ink-row: #2f2f2f;
+  --rb-ink-row-hover: rgba(44, 44, 44, 0.07);
+  --rb-ink-row-hover-2: rgba(44, 44, 44, 0.1);
+}
+
+/* The rail surface. Light mode is a single flat parchment colour with no
+ * gradient, per the design reference; only dark mode keeps the subtle
+ * top-to-bottom settle. */
+.app-root .sidebar {
+  padding: 20px 16px 24px;
+  background: var(--rb-rail-2) !important;
+  color: var(--rb-ink) !important;
+  border-right: 1px solid var(--rb-hairline) !important;
+  box-shadow: none !important;
+}
+
+.app-root.theme-dark .sidebar,
+.theme-dark .sidebar,
+body.theme-dark .sidebar {
+  background: linear-gradient(180deg, var(--rb-rail) 0%, var(--rb-rail-2) 100%) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Brand block
+ * ----------------------------------------------------------------------- */
+
+.sidebar-top-controls {
+  margin-bottom: 26px;
+}
+
+.sidebar-top-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-brand-btn,
+.sidebar-collapse-main {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--rb-ink) !important;
+  box-shadow: none !important;
+}
+
+.sidebar-brand-btn {
+  min-height: 56px;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border-color: var(--rb-hairline) !important;
+}
+
+.sidebar-brand-btn:hover {
+  background: var(--rb-ink-row-hover) !important;
+  border-color: var(--rb-hairline) !important;
+  color: var(--rb-ink-strong) !important;
+}
+
+.sidebar-brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--rb-mark-bg) !important;
+  overflow: hidden;
+}
+
+
+/* --------------------------------------------------------------------------
+ * Nav rows
+ * ----------------------------------------------------------------------- */
+
+.sidebar-group {
+  gap: 4px;
+}
+
+.sidebar-group + .sidebar-group,
+.sidebar-help-zone {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rb-hairline);
+}
+
+.sidebar-nav-btn {
+  width: 100%;
+  min-height: 40px;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent !important;
+  color: var(--rb-ink-row) !important;
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: none !important;
+}
+
+.sidebar-nav-btn span {
+  color: inherit;
+  overflow-wrap: normal;
+}
+
+.sidebar-nav-icon {
+  flex: 0 0 18px;
+  color: currentColor;
+  opacity: 0.85;
+}
+
+.sidebar-nav-btn:hover {
+  background: var(--rb-ink-row-hover-2) !important;
+  border-color: var(--rb-hairline) !important;
+  color: var(--rb-ink-strong) !important;
+}
+
+.sidebar-nav-btn:hover .sidebar-nav-icon {
+  color: var(--rb-ink-strong) !important;
+}
+
+/* Active state: solid green pill with light ink, in both themes. */
+.sidebar-nav-btn.active {
+  background: var(--rb-active) !important;
+  border-color: var(--rb-active) !important;
+  color: var(--rb-on-active) !important;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.35) !important;
+}
+
+.sidebar-nav-btn.active .sidebar-nav-icon {
+  color: var(--rb-on-active) !important;
+  opacity: 1;
+}
+
+.sidebar-nav-btn.active:hover {
+  background: var(--rb-active-strong) !important;
+  border-color: var(--rb-active-strong) !important;
+}
+
+/* Collapsed rail keeps the same pill geometry. */
+.sidebar.is-collapsed .sidebar-nav-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding-inline: 0;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+ * Resizer
+ * ----------------------------------------------------------------------- */
+
+.sidebar-resizer::after {
+  background: var(--rb-hairline);
+}
+
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after {
+  background: var(--rb-active);
+}
+
+.sidebar-brand-mark img {
+  width: 32px;
+  height: 32px;
+}
+
+.sidebar-brand-copy {
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.sidebar-brand-copy strong {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--rb-ink-strong) !important;
+}
+
+/* Group labels and the brand tagline share the muted ink. */
+.sidebar-group-label,
+.sidebar-caption,
+.sidebar-brand-copy span {
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--rb-ink-muted) !important;
+}
+
+.sidebar-group-label {
+  text-transform: uppercase;
+}

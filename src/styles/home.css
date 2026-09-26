@@ -1,0 +1,63 @@
+﻿/* ==========================================================================
+ * Plans page detail + profile menu.
+ *
+ * The old dashboard stylesheet that used to live here (`.home-page`, `.page-home`)
+ * was removed with the retired HomePage component: the landing page is now the app
+ * front door and owns its styling in styles/landing.css.
+ *
+ * The plan CARD layout is owned by styles/plans.css (imported last), which
+ * re-declares it to out-rank the legacy `home-plan-*` rules in app.css. This
+ * file keeps only what that file does not cover: the plan detail/calendar
+ * panel and the profile menu.
+ * ========================================================================== */
+
+
+/* Avoid the inherited dashboard's unused right column on the plans page. */
+.app-root .rb-dashboard.plans-page { display: block; width: min(100%, 1320px); min-width: 0; container-type: inline-size; }
+.plans-page .plans-page-center, .plans-page .plans-shell { min-width: 0; width: 100%; }
+.plans-page .plans-card-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.plans-page .plans-card { min-width: 0; }
+.plans-page .home-plan-body, .plans-page .home-plan-title { min-width: 0; overflow-wrap: anywhere; }
+.plans-page .plans-detail-body { grid-template-columns: minmax(0, 1fr) minmax(230px, .6fr); }
+.plans-page .plans-calendar-grid, .plans-page .plans-calendar-weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.plans-page .plans-calendar-day { min-width: 0; }
+.plans-page .plans-calendar-day:disabled { cursor: default; opacity: .45; }
+.plans-page .plans-creator-grid { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.plans-page input, .plans-page select, .plans-page textarea { max-width: 100%; min-width: 0; }
+.plans-page .plans-note-saved { overflow-wrap: anywhere; }
+.app-profile-menu { width: min(330px, calc(100vw - 48px)); max-height: calc(100dvh - 90px); overflow: auto; border-radius: 18px; padding: 20px; box-shadow: 0 12px 32px #1d322522; }
+.theme-light .app-profile-menu { --chrome-card: #eeebe2; --chrome-text: #283b37; --chrome-line: #dbdfd3; background: #fbf8f1 !important; border-color: #dbdfd3 !important; }
+.app-profile-menu__header { align-items: center; gap: 12px; }
+.app-profile-menu__header > div { min-width: 0; }
+.app-profile-menu__header strong, .app-profile-account__email { overflow-wrap: anywhere; }
+.app-profile-menu .app-profile-avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: #255e53 !important; color: #fffdf3 !important; }
+.app-profile-menu .app-profile-initials { color: inherit !important; }
+.app-profile-menu .app-profile-providers { display: flex; flex-direction: column; gap: 8px; }
+.app-profile-menu .app-profile-providers button { width: 100%; min-height: 44px; justify-content: flex-start; padding: 10px 12px; border-radius: 9px; background: var(--chrome-card) !important; color: var(--chrome-text) !important; border: 1px solid var(--chrome-line); box-shadow: none !important; }
+
+@media (min-width: 1024px) {
+  .page-plans .app-main { padding-top: 80px; }
+  .page-home .home-welcome { padding-right: 64px; }
+}
+.app-root.page-home .sidebar.is-collapsed .sidebar-nav-btn { justify-content: center; }
+
+@container (max-width: 800px) {
+  .home-feature-grid, .home-secondary-grid { grid-template-columns: 1fr; }
+  .home-personal { grid-template-columns: 1fr; gap: 18px; }
+  .home-resume { gap: 20px; }
+  .plans-page .plans-detail-body { grid-template-columns: minmax(0, 1fr); }
+  .plans-page .plans-detail-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+}
+@container (max-width: 480px) {
+  .home-feature-grid > *, .home-secondary-grid > *, .home-personal { padding: 22px; }
+  .home-testaments { grid-template-columns: 1fr; }
+  .home-search-form { flex-wrap: wrap; gap: 6px; padding: 10px; }
+  .home-search-form input { flex-basis: calc(100% - 80px); }
+  .home-search-form select { border-left: 0; max-width: 100px; }
+  .home-search-form .home-primary { flex: 1; }
+  .home-page .home-kicker { font-size: 10px; }
+  .plans-page .plans-shell { padding: 14px; }
+  .plans-page .plans-calendar { padding: 10px; }
+  .plans-page .plans-calendar-head { flex-wrap: wrap; }
+}
+
