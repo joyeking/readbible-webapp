@@ -57,7 +57,7 @@ export default function LibraryPage({ libraryType, onOpenReader, onBackHome, onS
 
           <div className='library-footer'>
             <button type='button' className='library-secondary-btn' onClick={onBackHome}>
-              Back home
+              Back to study tools
             </button>
           </div>
         </aside>

@@ -70,15 +70,25 @@ export async function signInWithGoogle() {
   return null;
 }
 
-const WINDOWS_INSTALLER_URL = 'https://github.com/joyeking/read-bible-downloads/releases/latest/download/Read-Bible-Setup.exe';
+// Serve the desktop build through this site so the browser downloads the zip
+// directly instead of opening a GitHub release tab.
+const WINDOWS_DOWNLOAD_URL = '/download/windows';
+
+// The mac-version repository is private and has no published release, so its
+// asset URL resolves to a GitHub 404 for visitors. Keep the button disabled
+// until a public .dmg is available.
+const MAC_DOWNLOAD_URL = import.meta.env.VITE_DESKTOP_DOWNLOAD_MAC_URL || '';
+const PUBLIC_MAC_DOWNLOAD_URL = MAC_DOWNLOAD_URL.includes('/joyeking/mac-version/')
+  ? ''
+  : MAC_DOWNLOAD_URL;
 
 export function getDesktopDownloadUrl() {
-  return WINDOWS_INSTALLER_URL;
+  return WINDOWS_DOWNLOAD_URL;
 }
 
 export function getDesktopDownloadLinks() {
   return {
-    windows: WINDOWS_INSTALLER_URL,
-    mac: import.meta.env.VITE_DESKTOP_DOWNLOAD_MAC_URL || '',
+    windows: WINDOWS_DOWNLOAD_URL,
+    mac: PUBLIC_MAC_DOWNLOAD_URL,
   };
 }

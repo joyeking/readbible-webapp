@@ -351,11 +351,11 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 96px 0 88px;
+  padding: 24px 0 44px;
 }
 
 .landing-hero__title {
-  margin-top: 20px;
+  margin-top: 6px;
   font-family: var(--lg-serif);
   font-size: clamp(44px, 7.2vw, 82px);
   font-weight: 500;
@@ -365,7 +365,7 @@
 
 .landing-hero__lede {
   max-width: 46ch;
-  margin-top: 22px;
+  margin-top: 8px;
   font-size: 17px;
   color: var(--lg-muted);
 }
@@ -379,7 +379,7 @@
 }
 
 .landing-hero__ref {
-  margin-top: 40px;
+  margin-top: 14px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -393,7 +393,7 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 10px;
 }
 
 .landing-hero__downloads-label {
@@ -422,16 +422,116 @@
   cursor: not-allowed;
 }
 
+/* Full-screen blurred daily-verse overlay (mirrors the phone app's modal). */
+.daily-verse-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(243, 242, 238, 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: daily-verse-fade 0.2s ease-out;
+}
+
+.app-root.theme-dark .daily-verse-overlay,
+.theme-dark .daily-verse-overlay {
+  background: rgba(21, 19, 17, 0.6);
+}
+
+.daily-verse-overlay__card {
+  width: min(100%, 560px);
+  margin: 0;
+}
+
+.daily-verse-overlay__more {
+  position: fixed;
+  top: 54px;
+  right: 74px;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 23, 23, 0.13);
+  color: var(--lg-text);
+  cursor: pointer;
+}
+
+.app-root.theme-dark .daily-verse-overlay__more,
+.theme-dark .daily-verse-overlay__more {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.daily-verse-overlay__menu {
+  position: fixed;
+  top: 104px;
+  right: 74px;
+  z-index: 2;
+  min-width: 190px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--lg-border);
+  border-radius: 10px;
+  background: var(--lg-surface);
+  box-shadow: 0 18px 40px rgba(72, 54, 33, 0.18);
+}
+
+.daily-verse-overlay__menu button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--lg-text);
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.daily-verse-overlay__menu button:hover {
+  background: var(--lg-inset);
+}
+
+.daily-verse-overlay__close {
+  position: fixed;
+  top: 54px;
+  right: 20px;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 23, 23, 0.13);
+  color: var(--lg-text);
+  cursor: pointer;
+}
+
+.app-root.theme-dark .daily-verse-overlay__close,
+.theme-dark .daily-verse-overlay__close {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+@keyframes daily-verse-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* Framed editorial plate - imagery stays secondary, as in the identity.
  * `<figure>` carries a UA margin (1em 40px); reset it so the plate is centred
  * and the vertical rhythm below the hero reference is the one declared here. */
 .landing-plate {
   width: min(100%, 620px);
-  margin: 56px auto 0;
+  margin: 20px auto 0;
 }
 
 .landing-plate__frame {
-  padding: 44px 46px;
+  padding: 32px 36px;
   border: 1px solid var(--lg-border);
   border-radius: 12px;
   background: var(--lg-plate);
@@ -930,7 +1030,7 @@
   }
 
   .landing-hero {
-    padding: 64px 0 60px;
+    padding: 32px 0 30px;
   }
 
   .landing-features,

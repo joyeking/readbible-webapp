@@ -29,6 +29,7 @@ import {
   parseReference,
 } from './data/catalog.js';
 import { getDailyVerse, loadChapterResult, prefetchChapterResult, searchBible } from './data/scripture.js';
+import { getBookProgressStatus, loadBibleProgress, markChapterRead } from './lib/bibleReadingProgress.js';
 import { LIBRARY_CATALOG } from './data/libraryCatalog.js';
 import { BLUEPRINT_SECTIONS } from './data/blueprint.js';
 import { appPaths } from './routes/paths';
@@ -233,6 +234,19 @@ function downloadJson(filename, data) {
   URL.revokeObjectURL(url);
 }
 
+function startFileDownload(url, filename) {
+  // Use a hidden same-page anchor instead of window.open so the browser starts
+  // the download without leaving the app or showing a GitHub release tab.
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
 function getTodayLabel() {
   return new Date().toLocaleDateString(undefined, {
     year: 'numeric',
@@ -319,6 +333,9 @@ export default function App() {
   const [recentLocations, setRecentLocations] = useState(() => persistedState?.recentLocations || []);
   const [readerNotice, setReaderNotice] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  // Study Tools keeps its own sub-panels; this remembers which one the user
+  // asked to open (e.g. 'pastQuotes' from the landing verse overlay).
+  const [studyToolsPanel, setStudyToolsPanel] = useState(null);
   const [profileMode, setProfileMode] = useState('login');
   const [profileStatus, setProfileStatus] = useState('');
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -703,6 +720,16 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLocation.bookValue, activeLocation.chapter, activeLocation.verse]);
 
+  // Reading progress: opening a chapter in the reader records it so Study
+  // Tools can show read / partial / unread books.
+  useEffect(() => {
+    if (activePage !== 'reader') {
+      return;
+    }
+    markChapterRead(activeLocation.bookValue, activeLocation.chapter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePage, activeLocation.bookValue, activeLocation.chapter]);
+
   useEffect(() => {
     function checkDueReminders() {
       const now = new Date();
@@ -1085,6 +1112,48 @@ export default function App() {
       return;
     }
     updateActiveTab(normalized);
+  }
+
+  // Opens the reader on the daily verse of the day. The rotation stores refs
+  // as "Book Chapter:Verse", so the book name is matched against the catalog
+  // rather than guessed.
+  function openDailyVerseChapter() {
+    const match = String(dailyVerse?.ref || '').match(/^(.*?)\s+(\d+):(\d+)$/);
+    if (!match) {
+      setReaderNotice('That verse reference could not be opened.');
+      return;
+    }
+    const book = BOOKS.find(entry => entry.name.toLowerCase() === match[1].trim().toLowerCase());
+    if (!book) {
+      setReaderNotice('That verse reference could not be opened.');
+      return;
+    }
+    openReaderAt({ bookValue: book.value, chapter: Number(match[2]), verse: Number(match[3]), version: activeLocation.version });
+  }
+
+  // Study Tools reading board: jump into a book at its first unread chapter so
+  // the button always moves the reader forward instead of back to chapter one.
+  function openBookFromProgress(bookValue) {
+    const book = getBookByValue(bookValue);
+    const progress = loadBibleProgress();
+    const { readCount, total } = getBookProgressStatus(progress, book.value, book.total);
+    const readChapters = new Set(progress[book.value] || []);
+    let chapter = 1;
+    if (readCount > 0 && readCount < total) {
+      const nextUnread = Array.from({ length: total }, (_, index) => index + 1).find(item => !readChapters.has(item));
+      chapter = nextUnread || 1;
+    }
+    openReaderAt({ bookValue: book.value, chapter, verse: 1, version: activeLocation.version });
+  }
+
+  function openPastDailyQuotes() {
+    setStudyToolsPanel('pastQuotes');
+    setActivePage('studyTools');
+    setActiveSidebarPanel('studyTools');
+    setMobileSidebarOpen(false);
+    if (routerLocation.pathname !== appPaths.studyTools) {
+      navigate(appPaths.studyTools);
+    }
   }
 
   function handleTabSelect(tabId) {
@@ -1770,7 +1839,10 @@ export default function App() {
     // asked for Mac must not be handed a Windows .exe.
     const downloadUrl = links[platform] || '';
     if (downloadUrl) {
-      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+      startFileDownload(
+        downloadUrl,
+        platform === 'mac' ? 'ReadBible-macOS.dmg' : 'ReadBible-Windows-x64.zip',
+      );
     } else {
       const envKey = platform === 'mac' ? 'VITE_DESKTOP_DOWNLOAD_MAC_URL' : 'VITE_DESKTOP_DOWNLOAD_WINDOWS_URL';
       setReaderNotice(`The ${platform === 'mac' ? 'Mac' : 'Windows'} download is not available yet. Set ${envKey} to enable it.`);
@@ -1790,6 +1862,12 @@ export default function App() {
           onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
           onStartReading={() => openReaderAt(activeLocation)}
           onOpenPlans={() => handleSidebarAction('plans')}
+          onOpenBookmarks={() => handleSidebarAction('saved')}
+          onOpenNotes={() => handleSidebarAction('notes')}
+          onReadFullChapter={openDailyVerseChapter}
+          onOpenPastQuotes={openPastDailyQuotes}
+          plans={plans}
+          savedState={savedState}
           onDownload={handleDesktopDownload}
           onOpenPrayer={() => handleSidebarAction('prayerList')}
           onOpenSignIn={() => {
@@ -2008,8 +2086,11 @@ export default function App() {
             <LibraryPage
               libraryType={libraryType}
               onBackHome={() => {
-                setActivePage('landing');
-                setActiveSidebarPanel('home');
+                setActivePage('studyTools');
+                setActiveSidebarPanel('studyTools');
+                if (routerLocation.pathname !== appPaths.studyTools) {
+                  navigate(appPaths.studyTools);
+                }
               }}
               onOpenReader={version => {
                 openReaderAt({ ...activeLocation, version });
@@ -2040,6 +2121,13 @@ export default function App() {
             <VerseNotesPage noteItems={savedCollections.noteItems} onOpenLocation={openReaderAt} />
           ) : activePage === 'blueprint' ? (
             <BlueprintPage
+              onBack={() => {
+                setActivePage('studyTools');
+                setActiveSidebarPanel('studyTools');
+                if (routerLocation.pathname !== appPaths.studyTools) {
+                  navigate(appPaths.studyTools);
+                }
+              }}
               onOpenLocation={location => openReaderAt(location)}
               onShowNotice={setReaderNotice}
               onCreateLinkedNote={section => {
@@ -2056,8 +2144,12 @@ export default function App() {
             <PrayerPage />
           ) : activePage === 'studyTools' ? (
             <StudyToolsPage
+              initialPanel={studyToolsPanel}
+              onPanelConsumed={() => setStudyToolsPanel(null)}
               onOpenLibrary={openLibrary}
+              onOpenBook={openBookFromProgress}
               onOpenBlueprint={() => {
+                setStudyToolsPanel(null);
                 setActivePage('blueprint');
                 setActiveSidebarPanel('studyTools');
                 setMobileSidebarOpen(false);
@@ -2164,6 +2256,7 @@ export default function App() {
               onSaveCloudMemory={handleSaveCloudMemory}
               onLoadCloudMemory={handleLoadCloudMemory}
               onDesktopDownload={handleDesktopDownload}
+              downloadLinks={getDesktopDownloadLinks()}
             />
           ) : activePage === 'help' ? (
             <HelpPage />
