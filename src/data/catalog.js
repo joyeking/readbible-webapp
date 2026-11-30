@@ -67,7 +67,9 @@ export const BOOKS = [
   { name: 'Revelation', value: 'Rev', total: 22, type: 'new' },
 ];
 
-export const PINNED_VERSION_VALUES = ['kjv', 'niv', 'web'];
+// Favorites shown at the top of every translation picker. Amharic Classic is
+// included so Amharic readers reach their Bible without scrolling the list.
+export const PINNED_VERSION_VALUES = ['kjv', 'niv', 'web', 'am_original'];
 
 export const VERSIONS = [
   { name: 'King James Version (KJV)', value: 'kjv', lang: 'en', label: 'KJV', hasWebData: true, pinned: true, copyrightStatus: 'Public domain in the United States' },
@@ -99,8 +101,22 @@ export const VERSIONS = [
   { name: 'Russian Synodal Bible', value: 'synodal', lang: 'ru', label: 'SYN' },
   { name: 'Easy-to-Read Version (ERV)', value: 'erv', lang: 'en', label: 'ERV', requiresOfflineFile: 'en_erv.json' },
   { name: 'Berean Standard Bible (BSB)', value: 'bsb', lang: 'en', label: 'BSB', requiresOfflineFile: 'en_bsb.json' },
-  { name: 'Amharic Bible (Original / Classic)', value: 'am_original', lang: 'am', label: 'AMH Classic', requiresOfflineFile: 'amharic_bible.json', requiresLicenseReview: true },
+  { name: 'Amharic Bible (Original / Classic)', value: 'am_original', lang: 'am', label: 'AMH Classic', hasWebData: true, requiresOfflineFile: 'amharic_bible.json', requiresLicenseReview: true },
   { name: 'Amharic Bible (Modern)', value: 'am_modern', lang: 'am', label: 'AMH Modern', requiresOfflineFile: 'amharic_modern.json' },
+
+  // Additional Amharic / Ethiopian translations commonly used by readers.
+  // They appear in every picker and become readable once their offline file is
+  // placed in src/assets/offline (same pattern as YLT / ERV / BSB above).
+  { name: 'New Amharic Standard Version (2001)', value: 'am_nsv_2001', lang: 'am', label: 'AMH NSV 2001', requiresOfflineFile: 'amharic_nsv_2001.json' },
+  { name: 'New Amharic Standard Version (2005)', value: 'am_nsv_2005', lang: 'am', label: 'AMH NSV 2005', requiresOfflineFile: 'amharic_nsv_2005.json' },
+
+  // Widely used translations. NASB and CSB are available through api.bible
+  // using their published Bible IDs; the others use the offline-file pattern.
+  { name: 'New American Standard Bible (NASB)', value: 'nasb', lang: 'en', label: 'NASB', hasWebData: true, apiSource: 'apiBible', apiBibleId: 'a761ca71e0b3ddcf-01', copyrightStatus: 'Copyright © Lockman Foundation. Used by permission via api.bible.' },
+  { name: 'Christian Standard Bible (CSB)', value: 'csb', lang: 'en', label: 'CSB', hasWebData: true, apiSource: 'apiBible', apiBibleId: 'a556c5305ee15c3f-01', copyrightStatus: 'Copyright © Holman Bible Publishers. Used by permission via api.bible.' },
+  { name: 'New Living Translation (NLT)', value: 'nlt', lang: 'en', label: 'NLT', requiresOfflineFile: 'en_nlt.json', requiresLicense: true },
+  { name: 'English Standard Version (ESV)', value: 'esv', lang: 'en', label: 'ESV', requiresOfflineFile: 'en_esv.json', requiresLicense: true },
+  { name: 'The Message (MSG)', value: 'msg', lang: 'en', label: 'MSG', requiresOfflineFile: 'en_msg.json', requiresLicense: true },
 ];
 
 export function sortVersionsForMenu(versions) {
@@ -116,7 +132,17 @@ export function sortVersionsForMenu(versions) {
 }
 
 export function isVersionAvailable(version) {
-  return Boolean(version && (version.hasWebData || Boolean(version.apiBibleId)));
+  if (!version) return false;
+  if (version.hasWebData) return true;
+  // api.bible translations are only readable when the site has an API key.
+  if (version.apiBibleId) {
+    try {
+      return Boolean(import.meta.env.VITE_API_BIBLE_KEY);
+    } catch (error) {
+      return false;
+    }
+  }
+  return false;
 }
 
 export function getVersionHint(version) {

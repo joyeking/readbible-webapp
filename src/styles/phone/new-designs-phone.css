@@ -1,0 +1,156 @@
+/* Phone / responsive design — extracted from new-designs.css.
+ * These rules are imported LAST in main.tsx so they always override desktop edits.
+ * Edit phone layout here, not in the desktop sheet. Do not add max-width rules elsewhere.
+ */
+
+@media (max-width: 900px) {
+  .reader-layout.is-split { grid-template-columns: minmax(0, 1fr); }
+  .reader-split-pane { min-height: 340px; border-bottom: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2)); }
+  .compare-table { min-width: 520px; }
+}
+
+@media (max-width: 1000px) {
+  .app-root:not(.page-landing) .site-nav { left: 0; }
+  .app-root:not(.page-landing) .app-shell { padding-top: 52px; }
+
+  /* The landing-style nav replaces the old mobile chrome entirely. */
+  .app-root:not(.page-landing) .app-mobile-logo,
+  .app-root:not(.page-landing) .app-floating-controls,
+  .app-root:not(.page-landing) .app-mobile-masthead {
+    display: none !important;
+  }
+
+  .app-root.page-reader .reader-top-chrome { top: 48px !important; }
+  .app-root.page-reader .reader-workspace { --reader-chrome-space: 100px !important; }
+}
+
+@media (max-width: 600px) {
+  .app-root:not(.page-landing) .site-nav .landing-nav__inner {
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .app-root:not(.page-landing) .site-nav .landing-nav__actions {
+    gap: 6px;
+  }
+  .app-root:not(.page-landing) .site-nav .landing-btn--primary {
+    display: none;
+  }
+  .site-nav__sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .site-nav__sheet a,
+  .site-nav__sheet button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .site-nav__sheet .is-active {
+    color: var(--lg-active, #0f766e);
+    font-weight: 600;
+  }
+  .site-nav__num {
+    flex: 0 0 24px;
+    font-family: var(--lg-serif, Georgia, serif);
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    opacity: 0.72;
+  }
+}
+
+@media (max-width: 1000px) {
+  .app-root.page-reader .reader-tabs-bar {
+    position: static !important;
+    width: 100% !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    max-height: 36px !important;
+    padding: 2px 6px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .app-root.page-reader .reader-tabs-nav { flex-direction: row !important; width: auto; }
+  .app-root.page-reader .reader-tabs-list {
+    flex-direction: row !important;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .app-root.page-reader .reader-tab-btn,
+  .app-root.page-reader .reader-tab-add { width: auto; flex-wrap: nowrap; }
+  .app-root.page-reader .reader-rail-resizer { display: none; }
+  .app-root.page-reader .reader-layout { padding-right: 0 !important; }
+  .app-root.page-reader .reader-top-chrome { right: 0 !important; }
+
+  /* Phone: the new designs need controls that are not inside the desktop
+     tab strip (which the phone layout hides). */
+  .reader-phone-split-btn {
+    position: fixed;
+    right: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 520;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2));
+    border-radius: 999px;
+    background: var(--chrome-card, #fff6e7);
+    color: var(--chrome-text, #2a241d);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: var(--shadow-card, 0 12px 24px rgba(24, 18, 12, 0.08));
+    cursor: pointer;
+  }
+  .reader-phone-split-btn.active {
+    border-color: var(--chrome-accent, #0f766e);
+    color: var(--chrome-accent, #0f766e);
+  }
+
+  /* Phone split view stacks the two panes and lets the page scroll to the
+     partner pane instead of clipping it. */
+  .app-root.page-reader .reader-layout.is-split {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto !important;
+  }
+  .app-root.page-reader .reader-layout.is-split > .reader-panel,
+  .app-root.page-reader .reader-layout.is-split > .reader-split-pane {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 720px) {
+  /* The shared nav sits above the reader; keep the reader chrome directly
+     beneath it and start the verses below the chrome so nothing overlaps. */
+  .app-root.page-reader .reader-top-chrome { top: 48px !important; }
+  .app-root.page-reader .reader-layout {
+    top: 44px !important;
+    padding-top: 0 !important;
+  }
+  .app-root.page-reader .reader-verse-list { padding-top: 8px !important; }
+
+  /* Old and New Testament as two columns instead of stacked sections. */
+  .reader-location-picker__book-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .reader-location-picker__book-section + .reader-location-picker__book-section {
+    margin-top: 0 !important;
+  }
+  .reader-location-picker__book-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+  .reader-location-picker__book {
+    min-height: 44px !important;
+    padding: 0 9px !important;
+  }
+  .reader-location-picker__book-name { font-size: 0.78rem !important; }
+}

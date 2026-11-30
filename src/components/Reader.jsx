@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Columns2,
   Heart,
   Minus,
   Moon,
@@ -22,9 +23,9 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, createLocationKey } from '../data/catalog.js';
+import { HIGHLIGHT_COLORS, createLocationKey, sortVersionsForMenu } from '../data/catalog.js';
 import { createPortal } from 'react-dom';
-import { searchBible } from '../data/scripture.js';
+import { loadChapterResult, searchBible } from '../data/scripture.js';
 import { ReaderNavigation } from './bible/ReaderNavigation';
 import { VerseItem } from './bible/VerseItem';
 
@@ -167,6 +168,15 @@ export default function Reader({
   const [tabBookMenuAnchor, setTabBookMenuAnchor] = useState(null);
   const [highlightPaletteOpen, setHighlightPaletteOpen] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
+  // New design: split view (side-by-side translations).
+  const [splitView, setSplitView] = useState(false);
+  const [partnerTabId, setPartnerTabId] = useState(null);
+  const [partnerLocation, setPartnerLocation] = useState(null);
+  const [partnerState, setPartnerState] = useState({ verses: [], loading: false, error: '' });
+  const [activeSplitPane, setActiveSplitPane] = useState('main');
+  // Right-side reader rail (same as the desktop build), including drag-to-resize.
+  const [railWidth, setRailWidth] = useState(124);
+  const [railResizing, setRailResizing] = useState(false);
   const [readerSearchState, setReaderSearchState] = useState({
     loading: false,
     error: '',
@@ -198,6 +208,69 @@ export default function Reader({
     () => getChapterNavTarget(books, currentBook, activeTab.chapter, 1),
     [activeTab.chapter, books, currentBook],
   );
+
+  // The split-view partner is another open tab, or a temporary tab with the
+  // next available translation when only one tab is open (same as the desktop build).
+  const partnerTab = useMemo(() => {
+    if (!splitView) return null;
+    const chosen = tabs.find(tab => tab.id === partnerTabId && tab.id !== activeTab.id)
+      || tabs.find(tab => tab.id !== activeTab.id);
+    if (chosen) return chosen;
+    const nextVersion = versions.find(version => version.value !== activeTab.version && version.hasWebData !== false);
+    return {
+      id: 'split-partner',
+      bookValue: activeTab.bookValue,
+      chapter: activeTab.chapter,
+      version: nextVersion?.value || activeTab.version,
+    };
+  }, [splitView, tabs, partnerTabId, activeTab.id, activeTab.bookValue, activeTab.chapter, activeTab.version, versions]);
+
+  const partnerLocationResolved = useMemo(
+    () => partnerTab
+      ? (partnerLocation || {
+          bookValue: partnerTab.bookValue,
+          chapter: partnerTab.chapter,
+          version: partnerTab.version,
+        })
+      : null,
+    [partnerTab, partnerLocation],
+  );
+
+  const partnerBook = useMemo(
+    () => books.find(book => book.value === partnerLocationResolved?.bookValue) || currentBook,
+    [books, partnerLocationResolved?.bookValue, currentBook],
+  );
+
+  useEffect(() => {
+    // Only reset when the partner tab itself changes — never when the main
+    // pane navigates, or the two panes would be coupled again.
+    setPartnerLocation(null);
+  }, [partnerTab?.id]);
+
+  useEffect(() => {
+    if (!partnerLocationResolved) {
+      setPartnerState({ verses: [], loading: false, error: '' });
+      return undefined;
+    }
+    let active = true;
+    setPartnerState({ verses: [], loading: true, error: '' });
+    loadChapterResult(partnerLocationResolved)
+      .then(result => {
+        if (active) {
+          setPartnerState({
+            verses: Array.isArray(result?.verses) ? result.verses : [],
+            loading: false,
+            error: result?.error || '',
+          });
+        }
+      })
+      .catch(error => {
+        if (active) {
+          setPartnerState({ verses: [], loading: false, error: error?.message || 'Could not load this translation.' });
+        }
+      });
+    return () => { active = false; };
+  }, [partnerLocationResolved]);
 
   useEffect(() => {
     setSelectedVerse(null);
@@ -652,9 +725,50 @@ export default function Reader({
   const canGoForward = readerHistoryState.index < readerHistoryState.items.length - 1;
   const readerChapterActionsHidden = false;
 
+  function handleToggleSplitView() {
+    const next = !splitView;
+    const other = tabs.find(tab => tab.id !== activeTab.id);
+    setSplitView(next);
+    setPartnerTabId(next ? (other?.id || null) : null);
+    if (next) {
+      // Snapshot the partner location so the two panes are independent from
+      // the first frame, even when the partner is an auto-derived tab.
+      const nextVersion = versions.find(version => version.value !== activeTab.version && version.hasWebData !== false);
+      setPartnerLocation(other
+        ? { bookValue: other.bookValue, chapter: other.chapter, version: other.version }
+        : { bookValue: activeTab.bookValue, chapter: activeTab.chapter, version: nextVersion?.value || activeTab.version });
+    } else {
+      setPartnerLocation(null);
+    }
+  }
+
+  function handlePartnerChapter(delta) {
+    if (!partnerLocationResolved || !partnerBook) return;
+    const nextChapter = Number(partnerLocationResolved.chapter) + delta;
+    if (nextChapter < 1 || nextChapter > partnerBook.total) return;
+    setPartnerLocation({ ...partnerLocationResolved, chapter: nextChapter });
+  }
+
+  useEffect(() => {
+    if (!railResizing) return undefined;
+    function onMove(event) {
+      setRailWidth(Math.max(96, Math.min(210, window.innerWidth - event.clientX)));
+    }
+    function onUp() {
+      setRailResizing(false);
+    }
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [railResizing]);
+
   return (
     <section
       className={`reader-workspace reader-clean-reading ${cleanChromeVisible ? 'reader-clean-chrome-visible' : ''} ${readerChapterActionsHidden ? 'reader-actions-hidden' : 'reader-actions-visible'}`}
+      style={{ '--reader-rail-width': `${railWidth}px` }}
     >
       <div className='reader-mobile-header'>
         <button type='button' className='reader-mobile-back' onClick={() => handlePrevNext(-1)} aria-label='Previous chapter'>
@@ -668,6 +782,17 @@ export default function Reader({
           <BookOpen size={25} aria-hidden='true' />
         </div>
       </div>
+
+      <button
+        type='button'
+        className={`reader-phone-split-btn ${splitView ? 'active' : ''}`}
+        onClick={handleToggleSplitView}
+        aria-pressed={splitView}
+        title='Split view — read two translations side by side'
+      >
+        <Columns2 size={18} aria-hidden='true' />
+        <span>{splitView ? 'Exit split' : 'Split view'}</span>
+      </button>
 
       <div
         className='reader-top-chrome is-visible'
@@ -695,12 +820,23 @@ export default function Reader({
               >
                 <ChevronRight size={16} aria-hidden='true' />
               </button>
+              <button
+                type='button'
+                className={`reader-split-toggle ${splitView ? 'active' : ''}`}
+                onClick={handleToggleSplitView}
+                title='Split view — read two translations side by side'
+                aria-label='Split view — read two translations side by side'
+                aria-pressed={splitView}
+              >
+                <Columns2 size={16} aria-hidden='true' />
+                <span>Split</span>
+              </button>
             </div>
             <div className='reader-tabs-list'>
               {tabs.map(tab => (
                 <div
                   key={tab.id}
-                  className={`reader-tab-btn ${tab.id === activeTab.id ? 'active' : ''} ${tabBookMenuOpenFor === tab.id ? 'menu-open' : ''}`}
+                  className={`reader-tab-btn ${tab.id === activeTab.id ? 'active' : ''} ${splitView && partnerTab?.id === tab.id ? 'reader-tab-partner' : ''} ${tabBookMenuOpenFor === tab.id ? 'menu-open' : ''}`}
                 >
                   <button type='button' className='reader-tab-main' onClick={() => onSelectTab(tab.id)}>
                     <span>{`${getTabBookName(books, tab.bookValue)} ${tab.chapter}`}</span>
@@ -798,6 +934,17 @@ export default function Reader({
                 <Plus size={14} aria-hidden='true' />
               </button>
             </div>
+            <div
+              className={`reader-rail-resizer ${railResizing ? 'is-resizing' : ''}`}
+              role='separator'
+              aria-orientation='vertical'
+              aria-label='Resize reader rail'
+              title='Drag to resize'
+              onMouseDown={event => {
+                event.preventDefault();
+                setRailResizing(true);
+              }}
+            />
           </div>
         </div>
 
@@ -837,8 +984,74 @@ export default function Reader({
         />
       </div>
 
-      <div className='reader-layout'>
-        <div className='reader-panel'>
+      <div className={`reader-layout ${splitView && partnerTab ? 'is-split' : ''}`}>
+        <div
+          className={`reader-panel ${splitView && activeSplitPane === 'main' ? 'is-active-pane' : ''}`}
+          onPointerDown={() => splitView && setActiveSplitPane('main')}
+        >
+          {splitView && partnerTab ? (
+            <div className='reader-split-side-nav' aria-label='Main pane navigation'>
+              <button
+                type='button'
+                className='reader-split-side-btn is-prev'
+                onClick={() => handlePrevNext(-1)}
+                disabled={!previousChapterTarget}
+                aria-label='Previous chapter for main pane'
+                title='Previous chapter'
+              >
+                <ChevronLeft size={16} aria-hidden='true' />
+              </button>
+              <button
+                type='button'
+                className='reader-split-side-btn is-next'
+                onClick={() => handlePrevNext(1)}
+                disabled={!nextChapterTarget}
+                aria-label='Next chapter for main pane'
+                title='Next chapter'
+              >
+                <ChevronRight size={16} aria-hidden='true' />
+              </button>
+            </div>
+          ) : null}
+          {splitView && partnerTab ? (
+            <div className='reader-split-header reader-main-split-header'>
+              <span className='reader-split-tag'>Main</span>
+              <span className='reader-split-title'>{`${currentBook.name} ${activeTab.chapter}`}</span>
+              <span className='reader-split-version'>{currentVersion.label}</span>
+              <div className='reader-split-controls'>
+                <select
+                  value={activeTab.bookValue}
+                  aria-label='Book for main pane'
+                  title='Book'
+                  onChange={event => onUpdateLocation({ bookValue: event.target.value, chapter: 1, verse: 1 })}
+                >
+                  {books.map(book => (
+                    <option key={book.value} value={book.value}>{book.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={activeTab.chapter}
+                  aria-label='Chapter for main pane'
+                  title='Chapter'
+                  onChange={event => onUpdateLocation({ chapter: Number(event.target.value), verse: 1 })}
+                >
+                  {chapterOptions.map(chapter => (
+                    <option key={chapter} value={chapter}>{chapter}</option>
+                  ))}
+                </select>
+                <select
+                  value={activeTab.version}
+                  aria-label='Translation for main pane'
+                  title='Translation'
+                  onChange={event => onUpdateLocation({ version: event.target.value, verse: 1 })}
+                >
+                  {sortVersionsForMenu(versions).filter(version => version.hasWebData !== false).map(version => (
+                    <option key={version.value} value={version.value}>{version.label || version.value}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          ) : null}
           <div className='reader-panel-header'>
             <div>
               <div className='reader-panel-eyebrow'>{currentVersion.name}</div>
@@ -1096,6 +1309,100 @@ export default function Reader({
             </footer>
           ) : null}
         </div>
+
+        {splitView && partnerTab && partnerLocationResolved ? (
+          <div
+            className={`reader-split-pane ${activeSplitPane === 'partner' ? 'is-active-pane' : ''}`}
+            aria-label='Split view partner pane'
+            onPointerDown={() => setActiveSplitPane('partner')}
+          >
+            <div className='reader-split-side-nav' aria-label='Partner pane navigation'>
+              <button
+                type='button'
+                className='reader-split-side-btn is-prev'
+                onClick={() => handlePartnerChapter(-1)}
+                disabled={partnerLocationResolved.chapter <= 1}
+                aria-label='Previous chapter for partner pane'
+                title='Previous chapter'
+              >
+                <ChevronLeft size={16} aria-hidden='true' />
+              </button>
+              <button
+                type='button'
+                className='reader-split-side-btn is-next'
+                onClick={() => handlePartnerChapter(1)}
+                disabled={partnerLocationResolved.chapter >= (partnerBook?.total || 1)}
+                aria-label='Next chapter for partner pane'
+                title='Next chapter'
+              >
+                <ChevronRight size={16} aria-hidden='true' />
+              </button>
+            </div>
+            <div className='reader-split-header'>
+              <span className='reader-split-tag'>Partner</span>
+              <span className='reader-split-title'>
+                {`${partnerBook?.name || ''} ${partnerLocationResolved.chapter}`}
+              </span>
+              <span className='reader-split-version'>
+                {versions.find(version => version.value === partnerLocationResolved.version)?.label || partnerLocationResolved.version}
+              </span>
+              <div className='reader-split-controls'>
+                <select
+                  value={partnerLocationResolved.bookValue}
+                  aria-label='Book for partner pane'
+                  title='Book'
+                  onChange={event => setPartnerLocation({ ...partnerLocationResolved, bookValue: event.target.value, chapter: 1 })}
+                >
+                  {books.map(book => (
+                    <option key={book.value} value={book.value}>{book.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={partnerLocationResolved.chapter}
+                  aria-label='Chapter for partner pane'
+                  title='Chapter'
+                  onChange={event => setPartnerLocation({ ...partnerLocationResolved, chapter: Number(event.target.value) })}
+                >
+                  {Array.from({ length: partnerBook?.total || 1 }, (_, index) => index + 1).map(chapter => (
+                    <option key={chapter} value={chapter}>{chapter}</option>
+                  ))}
+                </select>
+                <select
+                  value={partnerLocationResolved.version}
+                  aria-label='Translation for partner pane'
+                  title='Translation'
+                  onChange={event => setPartnerLocation({ ...partnerLocationResolved, version: event.target.value })}
+                >
+                  {sortVersionsForMenu(versions).filter(version => version.hasWebData !== false).map(version => (
+                    <option key={version.value} value={version.value}>{version.label || version.value}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div
+              className='reader-split-verse-list'
+              style={{
+                '--reader-current-font-size': `${fontSize}px`,
+                '--reader-current-font-family': fontFamily,
+              }}
+            >
+              {partnerState.loading ? (
+                <div className='reader-split-state'>Loading partner translation…</div>
+              ) : partnerState.error ? (
+                <div className='reader-split-state'>{partnerState.error}</div>
+              ) : partnerState.verses.length ? (
+                partnerState.verses.map(verse => (
+                  <div key={`${partnerLocationResolved.version}-${verse.verse}`} className='reader-split-verse'>
+                    <span className='reader-split-verse-num'>{verse.verse}</span>
+                    <span className='reader-split-verse-text'>{verse.content}</span>
+                  </div>
+                ))
+              ) : (
+                <div className='reader-split-state'>No verses available for this translation.</div>
+              )}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {chapterMoreOpen ? (

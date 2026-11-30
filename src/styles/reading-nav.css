@@ -1,0 +1,426 @@
+/*
+ * Shared reading navigation bar + reader-theme-aware split controls.
+ * The dropdown rules below are the reader's own styles, re-scoped so the
+ * Book / Chapter / Translation controls look identical outside the reader.
+ */
+
+.global-reading-nav-root {
+  --reader-control-bg: var(--chrome-card);
+  --reader-control-text: var(--chrome-text);
+  --reader-control-hover-bg: var(--chrome-card-strong);
+  --reader-ui-active: color-mix(in srgb, var(--chrome-accent) 18%, var(--chrome-card));
+  --reader-ui-hover: var(--chrome-card-strong);
+  --reader-ui-border: var(--chrome-line);
+  --reader-ui-inset: var(--chrome-surface);
+  position: relative;
+  z-index: 120;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 9px 24px;
+  border-bottom: 1px solid var(--chrome-line);
+  background: var(--chrome-surface);
+}
+
+.global-reading-nav-root .reader-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.global-reading-nav-root .reader-toolbar__group {
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .global-reading-nav-root { padding: 8px 12px; }
+}
+
+
+/* ---------------------------------------------------------------------------
+   Reader custom dropdown menus (book / chapter / verse / translation)
+--------------------------------------------------------------------------- */
+.global-reading-nav-root .reader-custom-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex-direction: row;
+  gap: 0;
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger {
+  position: relative;
+  min-height: 26px;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--reader-control-bg);
+  color: var(--reader-control-text);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger:hover {
+  background: var(--reader-control-hover-bg);
+  color: var(--reader-control-text);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--chrome-accent) 22%, transparent 78%),
+    0 8px 18px rgba(0, 0, 0, 0.12);
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger:active {
+  transform: translateY(1px);
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger[aria-expanded='true'] {
+  background: var(--reader-ui-active);
+  border-color: color-mix(in srgb, var(--chrome-accent) 48%, transparent 52%);
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger:disabled {
+  opacity: 0.54;
+  cursor: not-allowed;
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger .reader-control-value,
+.global-reading-nav-root .reader-custom-menu__trigger .reader-version-abbr {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  font-weight: 800;
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger .reader-version-abbr {
+  font-size: 0.7rem;
+  color: var(--reader-control-text);
+}
+
+.global-reading-nav-root .reader-custom-menu__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.global-reading-nav-root .reader-custom-menu__caret {
+  flex: 0 0 auto;
+  color: color-mix(in srgb, var(--reader-control-text) 62%, transparent 38%);
+  transition: transform 0.18s ease;
+}
+
+.global-reading-nav-root .reader-custom-menu__trigger[aria-expanded='true'] .reader-custom-menu__caret {
+  transform: rotate(180deg);
+}
+
+.global-reading-nav-root .reader-jump-select .reader-custom-menu__trigger {
+  min-width: 116px;
+  max-width: 168px;
+}
+
+.global-reading-nav-root .reader-chapter-select .reader-custom-menu__trigger {
+  min-width: 58px;
+  max-width: 74px;
+}
+
+.global-reading-nav-root .reader-verse-select .reader-custom-menu__trigger {
+  min-width: 58px;
+  max-width: 74px;
+}
+
+.global-reading-nav-root .reader-version-select .reader-custom-menu__trigger {
+  min-width: 52px;
+  max-width: 150px;
+  overflow: hidden;
+}
+
+.global-reading-nav-root .reader-custom-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 190px;
+  max-width: min(340px, calc(100vw - 24px));
+  max-height: min(60vh, 430px);
+  z-index: 780;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--reader-ui-border);
+  border-radius: var(--radius-lg);
+  background: var(--chrome-panel);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+}
+
+.global-reading-nav-root .reader-version-select .reader-custom-menu__panel {
+  left: 0;
+  right: auto;
+}
+
+.global-reading-nav-root .reader-custom-menu__panel-title {
+  flex: 0 0 auto;
+  padding: 2px 8px 6px;
+  border-bottom: 1px solid var(--chrome-line);
+  color: var(--chrome-muted);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.global-reading-nav-root .reader-chapter-select .reader-custom-menu__panel {
+  min-width: 218px;
+  max-width: 260px;
+}
+
+.global-reading-nav-root .reader-custom-menu__list.reader-custom-menu__list-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.global-reading-nav-root .reader-custom-menu__group {
+  border-radius: var(--radius-md);
+  padding: 6px;
+}
+
+.global-reading-nav-root .reader-custom-menu__group.is-old {
+  background: color-mix(in srgb, var(--chrome-accent) 8%, transparent 92%);
+}
+
+.global-reading-nav-root .reader-custom-menu__group.is-new {
+  background: color-mix(in srgb, var(--chrome-accent-2) 10%, transparent 90%);
+}
+
+.global-reading-nav-root .reader-custom-menu__group + .reader-custom-menu__group {
+  margin-top: 4px;
+}
+
+.global-reading-nav-root .reader-custom-menu__group .reader-custom-menu__group-label {
+  padding: 4px 6px 4px;
+}
+
+.global-reading-nav-root .reader-custom-menu__option-grid {
+  min-height: 34px;
+  justify-content: center;
+  gap: 0;
+  padding: 4px 2px;
+  text-align: center;
+}
+
+.global-reading-nav-root .reader-custom-menu__option-grid .reader-custom-menu__option-label {
+  flex: 0 0 auto;
+  width: auto !important;
+  text-align: center;
+  overflow: visible;
+}
+
+.global-reading-nav-root .reader-custom-menu__option-grid .reader-custom-menu__option-check {
+  display: none;
+}
+
+.global-reading-nav-root .reader-custom-menu__option-grid .reader-custom-menu__option-hint {
+  display: none;
+}
+
+.global-reading-nav-root .reader-custom-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--chrome-muted) 22%, transparent 78%) transparent;
+}
+
+.global-reading-nav-root .reader-custom-menu__list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.global-reading-nav-root .reader-custom-menu__list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.global-reading-nav-root .reader-custom-menu__list::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--chrome-muted) 22%, transparent 78%);
+  border-radius: 999px;
+}
+
+.global-reading-nav-root .reader-custom-menu__list::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--chrome-muted) 38%, transparent 62%);
+}
+
+.global-reading-nav-root .reader-custom-menu__option {
+  width: 100%;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--chrome-text);
+  text-align: left;
+  font-size: 0.8rem;
+}
+
+.global-reading-nav-root .reader-custom-menu__option:hover,
+.global-reading-nav-root .reader-custom-menu__option.is-active {
+  background: var(--reader-ui-hover);
+  border-color: color-mix(in srgb, var(--chrome-accent) 42%, transparent 58%);
+}
+
+.global-reading-nav-root .reader-custom-menu__option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.global-reading-nav-root .reader-custom-menu__option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.global-reading-nav-root .reader-custom-menu__option-hint {
+  color: var(--chrome-muted);
+  font-size: 0.68rem;
+  white-space: nowrap;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.global-reading-nav-root .reader-custom-menu__option-check {
+  flex: 0 0 auto;
+  color: var(--chrome-accent);
+}
+
+.global-reading-nav-root .reader-custom-menu__empty {
+  padding: 10px;
+  color: var(--chrome-muted);
+  font-size: 0.78rem;
+}
+
+.global-reading-nav-root .reader-custom-menu__search {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 2px 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--reader-ui-border);
+  border-radius: var(--radius-md);
+  background: var(--reader-ui-inset, var(--chrome-surface));
+  color: var(--chrome-muted);
+}
+
+.global-reading-nav-root .reader-custom-menu__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--chrome-text);
+  font-size: 0.8rem;
+}
+
+.global-reading-nav-root .reader-custom-menu__search:focus-within {
+  border-color: color-mix(in srgb, var(--chrome-accent) 55%, transparent 45%);
+}
+
+.global-reading-nav-root .reader-custom-menu__search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--chrome-muted);
+  cursor: pointer;
+}
+
+.global-reading-nav-root .reader-custom-menu__search-clear:hover {
+  background: var(--reader-ui-hover);
+  color: var(--chrome-text);
+}
+
+.global-reading-nav-root .reader-custom-menu__group-label {
+  flex: 0 0 auto;
+  padding: 6px 10px 4px;
+  color: var(--chrome-muted);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------ Reader split view colours */
+/* The split controls belong to the reading box, so they follow the selected
+ * reading theme (--reader-bg / --reader-text) instead of the app-wide chrome
+ * theme. This keeps them legible in dark mode and in every reader palette. */
+.app-root.page-reader .reader-split-toggle,
+.app-root.page-reader .reader-split-toggle:hover {
+  color: var(--reader-text, var(--chrome-text)) !important;
+}
+
+.app-root.page-reader .reader-split-toggle:hover {
+  background: color-mix(in srgb, var(--reader-text, #1f2933) 8%, var(--reader-bg, #ffffff)) !important;
+}
+
+.app-root.page-reader .reader-split-toggle.active {
+  background: color-mix(in srgb, var(--reader-text, #1f2933) 12%, var(--reader-bg, #ffffff)) !important;
+  border-color: color-mix(in srgb, var(--reader-text, #1f2933) 38%, transparent) !important;
+  color: var(--reader-text, var(--chrome-text)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--reader-text, #1f2933) 12%, transparent) !important;
+}
+
+.app-root.page-reader .reader-phone-split-btn {
+  z-index: 520 !important;
+  background: var(--reader-bg, var(--chrome-card)) !important;
+  color: var(--reader-text, var(--chrome-text)) !important;
+  border-color: color-mix(in srgb, var(--reader-text, #1f2933) 30%, transparent) !important;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.24) !important;
+}
+
+.app-root.page-reader .reader-phone-split-btn.active {
+  background: color-mix(in srgb, var(--reader-text, #1f2933) 14%, var(--reader-bg, #ffffff)) !important;
+  color: var(--reader-text, var(--chrome-text)) !important;
+  border-color: var(--reader-text, var(--chrome-accent)) !important;
+}
+
+@media (max-width: 1000px) {
+  .app-root.page-reader .reader-phone-split-btn { display: inline-flex !important; }
+}

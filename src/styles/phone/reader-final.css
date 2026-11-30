@@ -1,0 +1,653 @@
+/*
+ * Phone reader — final design layer.
+ *
+ * Loaded after every other stylesheet. This is the single source of truth for
+ * the phone reading page. It mirrors the clean phone reader: a compact toolbar
+ * pinned to the top (menu / chapter / search / more) and immersive scripture
+ * below, with no site logo or desktop tab chrome.
+ */
+@media (max-width: 720px) {
+  .app-root.page-reader {
+    --phone-reader-top: calc(8px + 48px + env(safe-area-inset-top));
+    --reader-ui-bg: var(--chrome-panel) !important;
+    --reader-ui-card: var(--chrome-card) !important;
+    --reader-ui-card-strong: var(--chrome-card-strong) !important;
+    --reader-ui-text: var(--chrome-text) !important;
+    --reader-ui-muted: var(--chrome-muted) !important;
+    --reader-ui-border: var(--chrome-line) !important;
+    --reader-control-bg: var(--chrome-card) !important;
+    --reader-control-hover-bg: var(--chrome-card-strong) !important;
+    --reader-control-text: var(--chrome-text) !important;
+  }
+
+  /* No site chrome on the phone reader — the toolbar replaces it. */
+  .app-root.page-reader .site-nav,
+  .app-root.page-reader .app-mobile-logo,
+  .app-root.page-reader .app-floating-controls,
+  .app-root.page-reader .reader-mobile-header,
+  .app-root.page-reader .reader-top-strip,
+  .app-root.page-reader .reader-tabs-bar,
+  .app-root.page-reader .reader-panel-header,
+  .app-root.page-reader .reader-phone-split-btn,
+  .app-root.page-reader .reader-location-group,
+  .app-root.page-reader .reader-font-tools,
+  .app-root.page-reader .reader-theme-picker,
+  .app-root.page-reader .reader-audio-btn {
+    display: none !important;
+  }
+
+  .app-root.page-reader .app-shell {
+    padding-top: 0 !important;
+  }
+
+  .app-root.page-reader .app-main {
+    padding: 0 !important;
+  }
+
+  .app-root.page-reader .reader-workspace {
+    min-height: 100dvh !important;
+    padding: 0 10px calc(84px + env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Toolbar pinned to the top, four controls in one row. */
+  .app-root.page-reader .reader-top-chrome {
+    position: fixed !important;
+    top: max(8px, env(safe-area-inset-top)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    z-index: 640 !important;
+  }
+
+  .app-root.page-reader .reader-top-chrome .reader-toolbar {
+    display: grid !important;
+    grid-template-columns: 44px minmax(0, 1fr) 42px 42px !important;
+    grid-template-rows: 48px !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    will-change: auto !important;
+    grid-auto-flow: column !important;
+  }
+
+  .app-root.page-reader .reader-nav-tools {
+    display: contents !important;
+  }
+
+  .app-root.page-reader .reader-mobile-menu,
+  .app-root.page-reader .reader-phone-location,
+  .app-root.page-reader .reader-search,
+  .app-root.page-reader .reader-mobile-top-more-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 16px !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: none !important;
+    font-size: 15px !important;
+  }
+
+  .app-root.page-reader .reader-mobile-menu {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+  }
+
+  .app-root.page-reader .reader-phone-location {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 0 12px !important;
+    font-weight: 700 !important;
+  }
+
+  .app-root.page-reader .reader-phone-location__name {
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .app-root.page-reader .reader-search {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    overflow: visible !important;
+    flex-direction: row !important;
+  }
+
+  .app-root.page-reader .reader-mobile-top-more-btn {
+    grid-column: 4 !important;
+    grid-row: 1 !important;
+    width: 42px !important;
+    min-width: 42px !important;
+  }
+
+  .app-root.page-reader .reader-search > span {
+    display: none !important;
+  }
+
+  .app-root.page-reader .reader-search input {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .app-root.page-reader .reader-search svg,
+  .app-root.page-reader .reader-mobile-menu svg,
+  .app-root.page-reader .reader-mobile-top-more-btn svg {
+    display: block !important;
+    margin: 0 !important;
+    color: currentColor !important;
+  }
+
+  .app-root.page-reader .reader-search:focus-within {
+    position: absolute !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: calc(100% + 8px) !important;
+    width: 100% !important;
+    height: 48px !important;
+    padding: 0 12px !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    z-index: 760 !important;
+    background: var(--chrome-card) !important;
+  }
+
+  .app-root.page-reader .reader-search:focus-within input {
+    position: static !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    background: transparent !important;
+    border: 0 !important;
+    outline: 0 !important;
+    color: var(--chrome-text) !important;
+    font-size: 16px !important;
+  }
+
+  .app-root.page-reader .reader-search-dropdown {
+    position: absolute !important;
+    top: calc(100% + 8px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: min(58dvh, 460px) !important;
+    overflow: auto !important;
+    border-radius: 18px !important;
+    background: var(--chrome-panel) !important;
+    color: var(--chrome-text) !important;
+    border: 1px solid var(--chrome-line) !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28) !important;
+    z-index: 790 !important;
+  }
+
+  /* Immersive reading surface below the toolbar. */
+  .app-root.page-reader .reader-layout {
+    display: block !important;
+    margin-top: var(--phone-reader-top) !important;
+    min-width: 0 !important;
+  }
+
+  .app-root.page-reader .reader-panel {
+    width: 100% !important;
+    min-height: calc(100dvh - var(--phone-reader-top) - 84px) !important;
+    border-radius: 22px !important;
+    overflow: visible !important;
+  }
+
+  .app-root.page-reader.reader-clean-mode .reader-verse-list,
+  .app-root.page-reader .reader-verse-list {
+    min-height: calc(100dvh - var(--phone-reader-top) - 84px) !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 28px 22px calc(112px + env(safe-area-inset-bottom)) !important;
+    color: var(--reader-text) !important;
+    background: var(--reader-bg) !important;
+  }
+
+  .app-root.page-reader .reader-mobile-chapter-title,
+  .app-root.page-reader .reader-verse-list > .reader-mobile-chapter-title {
+    position: static !important;
+    display: block !important;
+    margin: 0 0 22px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .app-root.page-reader .reader-mobile-chapter-title-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    min-height: 44px !important;
+  }
+
+  .app-root.page-reader .reader-mobile-chapter-title h1 {
+    margin: 0 !important;
+    color: var(--reader-text) !important;
+    font-size: clamp(2.4rem, 13vw, 3.6rem) !important;
+    line-height: 1.05 !important;
+    letter-spacing: 0 !important;
+  }
+
+  .app-root.page-reader .reader-mobile-chapter-title > span {
+    display: block !important;
+    color: var(--reader-muted) !important;
+    font-size: 1.05rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .app-root.page-reader .reader-verse-card {
+    grid-template-columns: 2rem minmax(0, 1fr) !important;
+    gap: 12px !important;
+    padding: 14px 0 !important;
+  }
+
+  .app-root.page-reader .reader-verse-ref {
+    color: var(--reader-accent, var(--chrome-accent)) !important;
+    text-align: left !important;
+  }
+
+  .app-root.page-reader .reader-verse-text {
+    color: var(--reader-text) !important;
+    font-size: clamp(1.08rem, 4.8vw, 1.32rem) !important;
+    line-height: 1.7 !important;
+  }
+
+  /* Chapter footer as a fixed pill. */
+  .app-root.page-reader .reader-chapter-footer {
+    position: fixed !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    z-index: 650 !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    display: grid !important;
+    grid-template-columns: 48px minmax(0, 1fr) 48px !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 5px !important;
+    border-radius: 22px !important;
+    border: 1px solid var(--chrome-line) !important;
+    background: var(--chrome-panel) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22) !important;
+    backdrop-filter: blur(14px) !important;
+  }
+
+  .app-root.page-reader .reader-chapter-nav-btn,
+  .app-root.page-reader .reader-chapter-action-btn {
+    height: 48px !important;
+    min-height: 48px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border: 1px solid var(--chrome-line) !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: none !important;
+  }
+
+  .app-root.page-reader .reader-chapter-nav-btn span,
+  .app-root.page-reader .reader-chapter-action-btn span {
+    display: none !important;
+  }
+
+  .app-root.page-reader .reader-chapter-actions {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 48px !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(44px, 1fr)) !important;
+    align-items: center !important;
+    gap: 0 !important;
+    padding: 0 6px !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 20px !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+  }
+
+  .app-root.page-reader .reader-chapter-action-btn {
+    width: 100% !important;
+    min-width: 44px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: transparent !important;
+  }
+
+  /* More panel as a centered popover above the footer. */
+  .app-root.page-reader .reader-mobile-more-panel {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: calc(78px + env(safe-area-inset-bottom)) !important;
+    z-index: 760 !important;
+    width: min(328px, calc(100vw - 48px)) !important;
+    max-height: none !important;
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: translate(-50%) !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 18px !important;
+    background: var(--chrome-panel) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28) !important;
+  }
+
+  .app-root.page-reader .reader-mobile-more-row {
+    min-height: 44px !important;
+    display: grid !important;
+    grid-template-columns: 34px minmax(54px, 0.7fr) minmax(0, 1.6fr) !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 6px 10px !important;
+    border-bottom: 1px solid var(--chrome-line) !important;
+  }
+
+  .app-root.page-reader .reader-mobile-more-row:last-child {
+    border-bottom: 0 !important;
+  }
+
+  /* If split view is enabled from the desktop, stack the panes on phone. */
+  .app-root.page-reader .reader-layout.is-split {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split > .reader-panel,
+  .app-root.page-reader .reader-layout.is-split > .reader-split-pane {
+    position: relative !important;
+    top: 0 !important;
+    left: 0 !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+
+  .app-root.page-reader .reader-split-verse-list {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Reader viewport lock — final word (loaded after every other sheet).  */
+/* The reading page fits the screen; only the scripture text scrolls.   */
+/* ------------------------------------------------------------------ */
+html:has(.app-root.page-reader),
+html:has(.app-root.page-reader) body {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+.app-root.page-reader {
+  /* Space reserved for the fixed top chrome; the bottom bar is removed. */
+  --reader-lock-top: 148px;
+  --reader-lock-bottom: 8px;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.app-root.page-reader .app-shell {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  padding-top: 0 !important;
+  overflow: hidden !important;
+}
+
+.app-root.page-reader .app-main {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+.app-root.page-reader .reader-workspace {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.app-root.page-reader .reader-layout {
+  position: absolute !important;
+  top: var(--reader-lock-top) !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: var(--reader-lock-bottom) !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 calc(var(--reader-rail-width, 124px) + 12px) 0 12px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.app-root.page-reader .reader-layout.is-split {
+  display: grid !important;
+  overflow: hidden !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 1px !important;
+}
+
+/* No bottom action bar on the reading page: navigation lives in the top bar
+   and in each split pane's own controls. */
+.app-root.page-reader .reader-chapter-footer {
+  display: none !important;
+}
+
+.app-root.page-reader .reader-panel,
+.app-root.page-reader .reader-split-pane {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.app-root.page-reader .reader-split-header,
+.app-root.page-reader .reader-panel-header,
+.app-root.page-reader .reader-mobile-chapter-title {
+  flex: 0 0 auto !important;
+}
+
+.app-root.page-reader .reader-layout.is-split .reader-panel-header {
+  display: none !important;
+}
+
+.app-root.page-reader .reader-verse-list,
+.app-root.page-reader .reader-split-verse-list {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+/* Reader root also carries `reader-clean-mode`; those earlier rules have an
+   extra class, so repeat the lock at the same specificity to win the cascade. */
+.app-root.page-reader.reader-clean-mode .reader-verse-list,
+.app-root.page-reader.reader-clean-mode .reader-split-verse-list {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.app-root.page-reader .reader-verse-list > .reader-phone-content {
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scroll-away chrome: on scroll-down the main nav leaves and the reading
+   bar moves into its place, so the text gets almost the whole window.  */
+/* ------------------------------------------------------------------ */
+@media (min-width: 1001px) {
+  .app-root.page-reader {
+    /* Top bar ends at ~112px; no dead space above the text. */
+    --reader-lock-top: 118px;
+  }
+
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-top-chrome {
+    top: 8px !important;
+  }
+
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-layout {
+    --reader-lock-top: 76px;
+  }
+
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-tabs-bar {
+    top: 76px !important;
+    height: calc(100vh - 76px) !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1000px) {
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-top-chrome {
+    top: 8px !important;
+  }
+
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-layout {
+    --reader-lock-top: 110px;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-root.page-reader {
+    --reader-lock-top: calc(56px + env(safe-area-inset-top));
+    --reader-lock-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .app-root.page-reader .reader-layout {
+    padding: 0 10px !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split {
+    display: grid !important;
+    overflow: hidden !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split > .reader-panel,
+  .app-root.page-reader .reader-layout.is-split > .reader-split-pane {
+    min-height: 0 !important;
+    border-radius: 18px !important;
+    border: 1px solid var(--chrome-line) !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split .reader-verse-list {
+    padding: 8px 14px calc(14px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split .reader-split-verse-list {
+    padding: 8px 14px calc(14px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split .reader-mobile-chapter-title h1 {
+    font-size: clamp(1.5rem, 7vw, 2.2rem) !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split .reader-split-title {
+    font-size: 12px !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split .reader-split-field select {
+    height: 28px !important;
+    font-size: 11px !important;
+  }
+}
+
+@media (max-width: 1000px) and (min-width: 721px) {
+  /* The history rail moves into the top strip here, so no right gutter. */
+  .app-root.page-reader .reader-layout {
+    padding: 0 12px !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+}

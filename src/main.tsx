@@ -12,6 +12,10 @@ import './styles/sidebar.css';
 // Loaded last of all: the plans page re-declares its whole layout so it can
 // out-rank ~70 legacy `home-plan-*` rules that live in app.css.
 import './styles/plans.css';
+// New designs ported from the desktop build (split reader + original text).
+import './styles/new-designs.css';
+// Final on-top layer: global reading nav + reader-theme-aware split controls.
+import './styles/reading-nav.css';
 
 const rootElement = document.getElementById('root');
 const queryClient = new QueryClient();

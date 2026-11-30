@@ -267,6 +267,89 @@ interface ReaderNavigationProps {
   moreOpen?: boolean;
 }
 
+export interface ReaderLocationSelectsProps {
+  books: BibleBook[];
+  versions: BibleVersion[];
+  activeTab: ReaderTab;
+  activeBook?: BibleBook;
+  activeVersion?: BibleVersion;
+  chapterOptions: number[];
+  onUpdateLocation: (updates: Partial<ReaderTab>) => void;
+}
+
+/**
+ * The reader's own Book / Chapter / Translation navigation. Exported so the
+ * landing page and every other section can use these exact controls rather
+ * than a second, lookalike design.
+ */
+export function ReaderLocationSelects({
+  books,
+  versions,
+  activeTab,
+  activeBook,
+  activeVersion,
+  chapterOptions,
+  onUpdateLocation,
+}: ReaderLocationSelectsProps) {
+  const [openMenu, setOpenMenu] = useState<'book' | 'chapter' | 'version' | null>(null);
+
+  return (
+    <div className='reader-toolbar__group reader-location-group'>
+      <SelectMenu
+        id='book'
+        label='Book'
+        className='reader-jump-select'
+        open={openMenu === 'book'}
+        options={books.map(book => ({ value: book.value, label: book.name, hint: book.total + ' chapters' }))}
+        activeValue={activeBook?.name || activeTab.bookValue}
+        groups={[
+          { label: 'Old Testament', className: 'is-old', values: books.filter(book => book.type === 'old').map(book => book.value) },
+          { label: 'New Testament', className: 'is-new', values: books.filter(book => book.type === 'new').map(book => book.value) },
+        ]}
+        onToggle={() => setOpenMenu(prev => (prev === 'book' ? null : 'book'))}
+        onClose={() => setOpenMenu(prev => (prev === 'book' ? null : prev))}
+        onSelect={value => onUpdateLocation({ bookValue: value, chapter: 1, verse: 1 })}
+      />
+
+      <SelectMenu
+        id='chapter'
+        label='Chapter'
+        className='reader-chapter-select'
+        open={openMenu === 'chapter'}
+        options={chapterOptions.map(chapter => ({ value: String(chapter), label: String(chapter) }))}
+        activeValue={String(activeTab.chapter)}
+        gridColumns={4}
+        onToggle={() => setOpenMenu(prev => (prev === 'chapter' ? null : 'chapter'))}
+        onClose={() => setOpenMenu(prev => (prev === 'chapter' ? null : prev))}
+        onSelect={value => onUpdateLocation({ chapter: parseInt(value, 10), verse: 1 })}
+      />
+
+      <SelectMenu
+        id='version'
+        label='Translation'
+        className='reader-version-select'
+        open={openMenu === 'version'}
+        pinnedValues={PINNED_VERSION_VALUES}
+        options={sortVersionsForMenu(versions).map(version => ({
+          value: version.value,
+          label: version.name,
+          hint: getVersionHint(version),
+          disabled: !isVersionAvailable(version),
+        }))}
+        activeValue={activeVersion?.value || activeTab.version}
+        renderValue={() => (
+          <span className='reader-version-abbr' aria-hidden='true'>
+            {(activeVersion?.value || activeTab.version).toUpperCase()}
+          </span>
+        )}
+        onToggle={() => setOpenMenu(prev => (prev === 'version' ? null : 'version'))}
+        onClose={() => setOpenMenu(prev => (prev === 'version' ? null : prev))}
+        onSelect={value => onUpdateLocation({ version: value, verse: 1 })}
+      />
+    </div>
+  );
+}
+
 export function ReaderNavigation({
   activeTab,
   versions,
@@ -298,7 +381,6 @@ export function ReaderNavigation({
 }: ReaderNavigationProps) {
   const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
-  const [openMenu, setOpenMenu] = useState<'book' | 'chapter' | 'version' | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const themePickerRef = useRef<HTMLDivElement | null>(null);
   const searchWrapRef = useRef<HTMLLabelElement | null>(null);
@@ -402,60 +484,15 @@ export function ReaderNavigation({
         <Menu size={18} aria-hidden='true' />
       </button>
 
-      <div className='reader-toolbar__group reader-location-group'>
-        <SelectMenu
-          id='book'
-          label='Book'
-          className='reader-jump-select'
-          open={openMenu === 'book'}
-          options={books.map(book => ({ value: book.value, label: book.name, hint: `${book.total} chapters` }))}
-          activeValue={activeBook?.name || activeTab.bookValue}
-          groups={[
-            { label: 'Old Testament', className: 'is-old', values: books.filter(book => book.type === 'old').map(book => book.value) },
-            { label: 'New Testament', className: 'is-new', values: books.filter(book => book.type === 'new').map(book => book.value) },
-          ]}
-          onToggle={() => setOpenMenu(prev => (prev === 'book' ? null : 'book'))}
-          onClose={() => setOpenMenu(prev => (prev === 'book' ? null : prev))}
-          onSelect={value => onUpdateLocation({ bookValue: value, chapter: 1, verse: 1 })}
-        />
-
-        <SelectMenu
-          id='chapter'
-          label='Chapter'
-          className='reader-chapter-select'
-          open={openMenu === 'chapter'}
-          options={chapterOptions.map(chapter => ({ value: String(chapter), label: String(chapter) }))}
-          activeValue={String(activeTab.chapter)}
-          gridColumns={4}
-          onToggle={() => setOpenMenu(prev => (prev === 'chapter' ? null : 'chapter'))}
-          onClose={() => setOpenMenu(prev => (prev === 'chapter' ? null : prev))}
-          onSelect={value => onUpdateLocation({ chapter: parseInt(value, 10), verse: 1 })}
-        />
-
-        <SelectMenu
-          id='version'
-          label='Translation'
-          className='reader-version-select'
-          open={openMenu === 'version'}
-          searchable
-          pinnedValues={PINNED_VERSION_VALUES}
-          options={sortVersionsForMenu(versions).map(version => ({
-            value: version.value,
-            label: version.name,
-            hint: getVersionHint(version),
-            disabled: !isVersionAvailable(version),
-          }))}
-          activeValue={activeVersion?.value || activeTab.version}
-          renderValue={() => (
-            <span className='reader-version-abbr' aria-hidden='true'>
-              {(activeVersion?.value || activeTab.version).toUpperCase()}
-            </span>
-          )}
-          onToggle={() => setOpenMenu(prev => (prev === 'version' ? null : 'version'))}
-          onClose={() => setOpenMenu(prev => (prev === 'version' ? null : prev))}
-          onSelect={value => onUpdateLocation({ version: value, verse: 1 })}
-        />
-      </div>
+      <ReaderLocationSelects
+        books={books}
+        versions={versions}
+        activeTab={activeTab}
+        activeBook={activeBook}
+        activeVersion={activeVersion}
+        chapterOptions={chapterOptions}
+        onUpdateLocation={onUpdateLocation}
+      />
 
       <PhoneLocationTrigger
         book={activeBook}

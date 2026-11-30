@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -9,16 +9,14 @@ import {
   Menu,
   MonitorDown,
   Moon,
-  MoreHorizontal,
   NotebookPen,
   Search,
   Sun,
   X,
 } from 'lucide-react';
-import { toPng } from 'html-to-image';
 import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
-import { getPlanStreak } from '../lib/planUtils.js';
+import GlobalReadingNav from './GlobalReadingNav.jsx';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
 
 /**
@@ -82,6 +80,12 @@ const READER_VERSES = [
 
 const READER_SIDEBAR = ['Home', 'Bible', 'Read Plans', 'Bookmarks', 'Notes', 'Search', 'Settings'];
 
+const RHYTHM_ROWS = [
+  { icon: Flame, title: '12 day streak', sub: 'Keep going.' },
+  { icon: Bookmark, title: 'Bookmarks & highlights', sub: 'Return to any verse' },
+  { icon: NotebookPen, title: 'Notes', sub: 'Write what you noticed' },
+];
+
 export default function LandingPage({
   dailyVerse,
   versionCount,
@@ -90,123 +94,22 @@ export default function LandingPage({
   onToggleTheme,
   onStartReading,
   onOpenPlans,
-  onOpenBookmarks,
-  onOpenNotes,
-  onReadFullChapter,
-  onOpenPastQuotes,
   onDownload,
   onOpenPrayer,
   onOpenSignIn,
+  readingLocation,
+  onReadChapter,
   isSignedIn,
   accountName,
-  plans,
-  savedState,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [verseOverlayOpen, setVerseOverlayOpen] = useState(false);
-  const [verseMenuOpen, setVerseMenuOpen] = useState(false);
-  const overlayRef = useRef(null);
 
   // The landing page is a standalone surface, so start at the top on mount.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    if (!verseOverlayOpen) {
-      return undefined;
-    }
-    function handleKey(event) {
-      if (event.key === 'Escape') {
-        setVerseOverlayOpen(false);
-      }
-    }
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [verseOverlayOpen]);
-
   const accountLabel = isSignedIn ? accountName : 'Sign In';
-
-  async function handleDownloadVerseImage() {
-    setVerseMenuOpen(false);
-    const overlayNode = overlayRef.current;
-    const cardNode = overlayNode?.querySelector('.daily-verse-overlay__card');
-    if (!overlayNode || !cardNode) {
-      return;
-    }
-    try {
-      // Hide the overlay for the backdrop capture so the page behind it is shot
-      // clean, then bake a real blur on the canvas the way the overlay blurs
-      // the viewport (html-to-image cannot read backdrop-filter).
-      overlayNode.style.visibility = 'hidden';
-      const backdropDataUrl = await toPng(document.body, { pixelRatio: 1, cacheBust: true });
-      overlayNode.style.visibility = '';
-      const cardDataUrl = await toPng(cardNode, { pixelRatio: 2, cacheBust: true });
-
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-      const canvas = document.createElement('canvas');
-      canvas.width = viewportWidth;
-      canvas.height = viewportHeight;
-      const context = canvas.getContext('2d');
-
-      const backdrop = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = backdropDataUrl;
-      });
-      context.filter = 'blur(14px)';
-      context.drawImage(
-        backdrop,
-        window.scrollX,
-        window.scrollY,
-        viewportWidth,
-        viewportHeight,
-        0,
-        0,
-        viewportWidth,
-        viewportHeight,
-      );
-      context.filter = 'none';
-      context.fillStyle = themeMode === 'dark' ? 'rgba(21, 19, 17, 0.6)' : 'rgba(243, 242, 238, 0.6)';
-      context.fillRect(0, 0, viewportWidth, viewportHeight);
-
-      const card = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = cardDataUrl;
-      });
-      const cardRect = cardNode.getBoundingClientRect();
-      context.drawImage(card, cardRect.left, cardRect.top, cardRect.width, cardRect.height);
-
-      const link = document.createElement('a');
-      link.download = 'verse-of-the-day.png';
-      link.href = URL.createObjectURL(new Blob([canvas], { type: 'image/png' }));
-      // Chrome only honours a programmatic download for anchors that are in
-      // the document, so the link is mounted for the duration of the click.
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-    } catch (error) {
-      overlayNode.style.visibility = '';
-      console.error('Verse image export failed', error);
-    }
-  }
-
-  function handleOpenFullChapter() {
-    setVerseMenuOpen(false);
-    setVerseOverlayOpen(false);
-    onReadFullChapter?.();
-  }
-
-  function handleOpenPastQuotes() {
-    setVerseMenuOpen(false);
-    setVerseOverlayOpen(false);
-    onOpenPastQuotes?.();
-  }
 
   return (
     <div className='landing' id='landing-top'>
@@ -216,9 +119,10 @@ export default function LandingPage({
         themeMode={themeMode}
         onToggleTheme={onToggleTheme}
         onOpenSignIn={onOpenSignIn}
-        onStartReading={onStartReading}
         accountLabel={accountLabel}
       />
+
+      <GlobalReadingNav location={readingLocation} onOpen={onReadChapter} />
 
       <main className='landing-main'>
         <LandingHero
@@ -227,79 +131,14 @@ export default function LandingPage({
           dailyVerse={dailyVerse}
           downloadLinks={downloadLinks}
           onDownload={onDownload}
-          onOpenVerse={() => setVerseOverlayOpen(true)}
         />
         <LandingFeatures />
         <LandingReader dailyVerse={dailyVerse} />
-        <LandingRhythm onOpenPlans={onOpenPlans} onStartReading={onStartReading} plans={plans} savedState={savedState} />
+        <LandingRhythm onOpenPlans={onOpenPlans} onStartReading={onStartReading} />
         <LandingCta onOpenPrayer={onOpenPrayer} onOpenSignIn={onOpenSignIn} accountLabel={accountLabel} />
       </main>
 
       <LandingFooter onOpenSignIn={onOpenSignIn} accountLabel={accountLabel} />
-
-      {verseOverlayOpen ? (
-        <div
-          className='daily-verse-overlay'
-          ref={overlayRef}
-          role='dialog'
-          aria-modal='true'
-          aria-label='Verse of the day'
-          onClick={() => {
-            setVerseOverlayOpen(false);
-            setVerseMenuOpen(false);
-          }}
-        >
-          <figure className='landing-plate daily-verse-overlay__card' onClick={event => event.stopPropagation()}>
-            <div className='landing-plate__frame'>
-              <p className='landing-plate__eyebrow'>Verse of the day</p>
-              <p className='landing-plate__quote'>
-                {dailyVerse ? dailyVerse.text : 'Your word is a lamp for my feet and a light for my path.'}
-              </p>
-              <figcaption className='landing-plate__caption'>{dailyVerse ? dailyVerse.ref : 'Psalm 119:105'}</figcaption>
-            </div>
-            <p className='landing-plate__aside'>
-              {versionCount ? `${versionCount} translations included. ` : ''}
-              Read freely, online, without distraction.
-            </p>
-          </figure>
-          <button
-            type='button'
-            className='daily-verse-overlay__more'
-            aria-label='More verse actions'
-            aria-expanded={verseMenuOpen}
-            onClick={event => {
-              event.stopPropagation();
-              setVerseMenuOpen(open => !open);
-            }}
-          >
-            <MoreHorizontal size={18} aria-hidden='true' />
-          </button>
-          {verseMenuOpen ? (
-            <div className='daily-verse-overlay__menu' role='menu' onClick={event => event.stopPropagation()}>
-              <button type='button' role='menuitem' onClick={handleOpenFullChapter}>
-                Read full chapter
-              </button>
-              <button type='button' role='menuitem' onClick={handleDownloadVerseImage}>
-                Download image
-              </button>
-              <button type='button' role='menuitem' onClick={handleOpenPastQuotes}>
-                Past daily verses
-              </button>
-            </div>
-          ) : null}
-          <button
-            type='button'
-            className='daily-verse-overlay__close'
-            aria-label='Close verse of the day'
-            onClick={() => {
-              setVerseOverlayOpen(false);
-              setVerseMenuOpen(false);
-            }}
-          >
-            <X size={18} aria-hidden='true' />
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -316,7 +155,7 @@ function Brand() {
   );
 }
 
-function LandingNav({ menuOpen, setMenuOpen, themeMode, onToggleTheme, onOpenSignIn, onStartReading, accountLabel }) {
+function LandingNav({ menuOpen, setMenuOpen, themeMode, onToggleTheme, onOpenSignIn, accountLabel }) {
   return (
     <header className='landing-nav'>
       <div className='landing-nav__inner'>
@@ -343,9 +182,6 @@ function LandingNav({ menuOpen, setMenuOpen, themeMode, onToggleTheme, onOpenSig
           <button type='button' className='landing-btn landing-btn--ghost' onClick={onOpenSignIn}>
             {accountLabel}
           </button>
-          <button type='button' className='landing-btn landing-btn--primary' onClick={onStartReading}>
-            Start Reading <ArrowRight size={16} aria-hidden='true' />
-          </button>
           <button
             type='button'
             className='landing-icon-btn landing-nav__toggle'
@@ -368,16 +204,13 @@ function LandingNav({ menuOpen, setMenuOpen, themeMode, onToggleTheme, onOpenSig
           <button type='button' onClick={onOpenSignIn}>
             {accountLabel}
           </button>
-          <button type='button' onClick={onStartReading}>
-            Start Reading
-          </button>
         </div>
       ) : null}
     </header>
   );
 }
 
-function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, onDownload, onOpenVerse }) {
+function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, onDownload }) {
   return (
     <section className='landing-hero'>
       <p className='landing-eyebrow landing-reveal' style={{ '--reveal-delay': '0ms' }}>READ BIBLE</p>
@@ -387,6 +220,12 @@ function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, 
       <p className='landing-hero__lede landing-reveal' style={{ '--reveal-delay': '180ms' }}>
         A quiet place to read Scripture, understand the Word, and grow every day.
       </p>
+      <div className='landing-hero__actions landing-reveal' style={{ '--reveal-delay': '270ms' }}>
+        <button type='button' className='landing-btn landing-btn--primary' onClick={onStartReading}>
+          Start Reading <ArrowRight size={16} aria-hidden='true' />
+        </button>
+      </div>
+
       {/* Desktop downloads sit directly under the primary action so the
           install path is visible without leaving the hero. */}
       <div className='landing-hero__downloads landing-reveal' style={{ '--reveal-delay': '330ms' }}>
@@ -419,20 +258,7 @@ function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, 
 
       {/* Daily verse, given a filled plate so it reads as the focal point of
           the hero instead of an inset card. Scripture, not stock imagery. */}
-      <figure
-        className='landing-plate landing-reveal'
-        style={{ '--reveal-delay': '450ms', cursor: 'pointer' }}
-        role='button'
-        tabIndex={0}
-        aria-label='Open verse of the day'
-        onClick={onOpenVerse}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            onOpenVerse?.();
-          }
-        }}
-      >
+      <figure className='landing-plate landing-reveal' style={{ '--reveal-delay': '450ms' }}>
         <div className='landing-plate__frame'>
           <p className='landing-plate__eyebrow'>Verse of the day</p>
           <p className='landing-plate__quote'>
@@ -528,21 +354,7 @@ function LandingReader({ dailyVerse }) {
   );
 }
 
-function LandingRhythm({ onOpenPlans, onStartReading, plans, savedState }) {
-  const currentStreak = (plans || []).reduce((best, plan) => {
-    try {
-      return Math.max(best, getPlanStreak(plan)?.current || 0);
-    } catch {
-      return best;
-    }
-  }, 0);
-  const bookmarkCount = Object.keys(savedState?.bookmarks || {}).length + Object.keys(savedState?.highlights || {}).length;
-  const noteCount = Object.keys(savedState?.notes || {}).length + Object.keys(savedState?.chapterNotes || {}).length;
-  const rows = [
-    { icon: Flame, title: `${currentStreak} day streak`, sub: 'Keep going.', to: appPaths.plans },
-    { icon: Bookmark, title: `${bookmarkCount} bookmarks & highlights`, sub: 'Return to any verse', to: appPaths.bookmarks },
-    { icon: NotebookPen, title: `${noteCount} notes`, sub: 'Write what you noticed', to: appPaths.notes },
-  ];
+function LandingRhythm({ onOpenPlans, onStartReading }) {
   return (
     <section className='landing-rhythm' id='landing-rhythm' aria-label='A daily rhythm'>
       <div className='landing-rhythm__copy'>
@@ -563,17 +375,17 @@ function LandingRhythm({ onOpenPlans, onStartReading, plans, savedState }) {
       </div>
 
       <div className='landing-rhythm__card'>
-        {rows.map(row => {
+        {RHYTHM_ROWS.map(row => {
           const Icon = row.icon;
           return (
-            <Link key={row.title} to={row.to} className='landing-rhythm__row'>
+            <div key={row.title} className='landing-rhythm__row'>
               <Icon size={18} aria-hidden='true' />
               <span>
                 <strong>{row.title}</strong>
                 <small>{row.sub}</small>
               </span>
               <ArrowRight size={16} aria-hidden='true' />
-            </Link>
+            </div>
           );
         })}
       </div>

@@ -40,8 +40,8 @@
 .app-root.theme-light,
 .theme-light,
 body.theme-light {
-  --rb-rail: #f4f0e6;
-  --rb-rail-2: #f4f0e6;
+  --rb-rail: #f3ece3;
+  --rb-rail-2: #dcc9ae;
   --rb-hairline: rgba(44, 44, 44, 0.16);
   --rb-mark-bg: rgba(44, 44, 44, 0.07);
 
@@ -51,10 +51,6 @@ body.theme-light {
   --rb-ink-row: #2f2f2f;
   --rb-ink-row-hover: rgba(44, 44, 44, 0.07);
   --rb-ink-row-hover-2: rgba(44, 44, 44, 0.1);
-
-  --rb-active: #16181a;
-  --rb-active-strong: #000000;
-  --rb-on-active: #f4f0e6;
 }
 
 /* The rail surface. Light mode is a single flat parchment colour with no
@@ -176,7 +172,7 @@ body.theme-dark .sidebar {
   border-color: var(--rb-active) !important;
   color: var(--rb-on-active) !important;
   font-weight: 600;
-  box-shadow: 0 6px 18px rgba(22, 24, 26, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.35) !important;
 }
 
 .sidebar-nav-btn.active .sidebar-nav-icon {
@@ -196,47 +192,6 @@ body.theme-dark .sidebar {
   height: 40px;
   padding-inline: 0;
   justify-content: center;
-}
-
-/* Collapsed rail spacing: the rail is only 64px wide, so the brand tile and the
- * collapse toggle stack in one column. Keeping both at the same 40px size and
- * trimming the gaps holds the nav stack right under the collapse toggle instead
- * of drifting down the rail. */
-.sidebar.is-collapsed {
-  padding: 14px 12px 18px;
-}
-
-.sidebar.is-collapsed .sidebar-top-controls {
-  margin-bottom: 8px;
-}
-
-.sidebar.is-collapsed .sidebar-top-row {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-items: center;
-  gap: 8px;
-  margin-bottom: 0;
-}
-
-.sidebar.is-collapsed .sidebar-group + .sidebar-group,
-.sidebar.is-collapsed .sidebar-help-zone {
-  margin-top: 10px;
-  padding-top: 10px;
-}
-
-.sidebar.is-collapsed .sidebar-brand-btn {
-  width: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 4px;
-  justify-content: center;
-}
-
-.sidebar.is-collapsed .sidebar-collapse-main {
-  width: 40px;
-  min-width: 40px;
-  min-height: 40px;
 }
 
 /* --------------------------------------------------------------------------

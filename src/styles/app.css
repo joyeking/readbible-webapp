@@ -4,7 +4,7 @@
 
 @font-face {
   font-family: "Lato-Regular";
-  src: url("../../../desktop-app/src/assets/fonts/Lato-Regular.ttf") format("truetype");
+  src: url("../assets/fonts/Lato-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -12,7 +12,7 @@
 
 @font-face {
   font-family: "Lato-Regular";
-  src: url("../../../desktop-app/src/assets/fonts/Lato-Bold.ttf") format("truetype");
+  src: url("../assets/fonts/Lato-Bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -673,10 +673,10 @@ select optgroup {
 .sidebar.is-collapsed .theme-option-btn,
 .sidebar.is-collapsed .sidebar-link-btn,
 .sidebar.is-collapsed .sidebar-toggle-row {
-  width: 40px;
-  max-width: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 36px;
+  max-width: 36px;
+  min-width: 36px;
+  min-height: 36px;
   justify-content: center;
   padding-inline: 0;
 }
@@ -1327,10 +1327,6 @@ select optgroup {
 
 .blueprint-hero {
   padding: 24px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
   background:
     linear-gradient(150deg, rgba(217, 167, 65, 0.16), transparent 44%),
     var(--chrome-card);
@@ -1349,58 +1345,31 @@ select optgroup {
 .blueprint-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  align-items: stretch;
 }
 
 .blueprint-card {
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  border-color: transparent;
+}
+
+.blueprint-card__accent {
+  height: 8px;
 }
 
 .blueprint-card__body {
-  display: flex;
   flex-direction: column;
-  gap: 10px;
-  height: 100%;
   padding: 18px;
 }
 
-.blueprint-card__title {
-  color: var(--bp-text, var(--chrome-text)) !important;
-}
-
-.blueprint-card__summary,
-.blueprint-card__emphasis {
-  color: var(--bp-text-muted, var(--chrome-muted)) !important;
-}
-
-.blueprint-card__actions {
-  display: flex;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 14px;
-  flex-wrap: wrap;
-}
-
 .blueprint-btn {
-  background: rgba(255, 255, 255, 0.92);
-  color: #1f2320;
+  background: linear-gradient(135deg, var(--chrome-accent), var(--chrome-accent-2));
+  color: #fffaf0;
   border: none;
 }
 
 .blueprint-btn.is-ghost {
-  background: transparent;
-  color: var(--bp-text, #faf7ee);
-  border: 1px solid currentColor;
-}
-
-.blueprint-back-btn {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  background: var(--chrome-card-strong);
+  color: var(--chrome-text);
+  border: 1px solid var(--chrome-line);
 }
 
 .library-page {
@@ -3365,8 +3334,8 @@ border: 1px solid var(--chrome-line);
   min-height: 40px;
   border: 1px solid var(--chrome-line);
   border-radius: var(--radius-md);
-  background: var(--chrome-card);
-  color: var(--chrome-text);
+  background: color-mix(in srgb, var(--chrome-sidebar) 84%, #000 16%);
+  color: #fff7e6;
   padding: 9px 14px;
 }
 
@@ -3425,8 +3394,8 @@ border: 1px solid var(--chrome-line);
   min-width: 34px;
   padding: 10px 9px;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--chrome-text) 88%, #000 12%);
-  color: var(--chrome-bg);
+  background: color-mix(in srgb, var(--chrome-sidebar) 88%, #000 12%);
+  color: #fff7e6;
   text-align: center;
   font-size: 1.35rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.14);
@@ -3515,10 +3484,10 @@ border: 1px solid var(--chrome-line);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid var(--chrome-line);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  color: inherit;
+  background: color-mix(in srgb, var(--chrome-sidebar) 84%, #000 16%);
+  color: #fff7e6;
 }
 
 .settings-section-body,
@@ -3550,18 +3519,21 @@ border: 1px solid var(--chrome-line);
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
 }
 
+.study-tool-card {
+  min-height: 132px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  background: var(--chrome-card);
+  color: var(--chrome-text);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
 .study-tool-card:hover {
   border-color: var(--chrome-accent);
   transform: translateY(-1px);
   box-shadow: var(--shadow-soft);
-}
-
-.study-tool-copy span {
-  color: var(--st-muted, var(--chrome-muted));
-}
-
-.study-tool-copy strong {
-  color: inherit;
 }
 
 .study-tool-copy {
@@ -4510,7 +4482,6 @@ border: 1px solid var(--chrome-line);
 .prayer-page .page-header-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  padding-right: 96px;
 }
 
 .prayer-timer-panel {
@@ -7589,7 +7560,6 @@ canvas {
 .prayer-page .page-header-row {
   min-height: 82px;
   padding: 14px 16px;
-  padding-right: 64px;
   border-radius: var(--radius-lg);
 }
 
@@ -7662,8 +7632,8 @@ canvas {
   min-width: 30px;
   padding: 8px 7px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--chrome-text) 88%, #000 12%);
-  color: var(--chrome-bg);
+  background: var(--chrome-sidebar);
+  color: #fff7e6;
   font-size: 1.1rem;
 }
 
@@ -14575,16 +14545,16 @@ body.theme-dark .page-eyebrow,
 
 /* Light mode: darker warm tone hierarchy (bg -> surface -> inset). */
 .plans-page {
-  --rb-dash-bg: #f4f0e6;
-  --rb-dash-surface: #faf7ee;
-  --rb-dash-inset: #ebe5d6;
-  --rb-dash-border: #d8d0bd;
-  --rb-dash-text: #1f2320;
-  --rb-dash-muted: #6b675d;
-  --rb-dash-shadow: 0 10px 24px rgba(72, 54, 33, 0.08);
-  --rb-dash-cta-bg: #fffdf5;
-  --rb-dash-cta-bg-strong: #f1ead9;
-  --rb-dash-cta-text: #1f2320;
+  --rb-dash-bg: #e9dfcb;
+  --rb-dash-surface: #dccfb5;
+  --rb-dash-inset: #cfc0a3;
+  --rb-dash-border: rgba(90, 65, 30, 0.18);
+  --rb-dash-text: #262019;
+  --rb-dash-muted: rgba(38, 32, 25, 0.66);
+  --rb-dash-shadow: 0 10px 24px rgba(42, 24, 8, 0.1);
+  --rb-dash-cta-bg: #f6eddc;
+  --rb-dash-cta-bg-strong: #eee2ca;
+  --rb-dash-cta-text: #3c3328;
 }
 
 /* Dark mode: the same warm-ink hierarchy as the rest of the app (bg -> surface -> inset). */
@@ -18130,424 +18100,3 @@ body.theme-dark .page-eyebrow,
   outline-offset: 2px;
 }
 
-
-/* =============================================================================
- * Study tool cards carry a full-bleed colour per tool. The colour arrives as an
- * inline custom property so the `!important` surface passes below cannot win
- * over it, and the card stays a column so the CTA can pin to the bottom edge
- * and every card in the row lines up.
- * ========================================================================== */
-
-.study-tool-card {
-  min-height: 168px !important;
-  background: var(--st-bg) !important;
-  border: 0 !important;
-  border-radius: var(--rb-radius-panel, var(--radius-xl)) !important;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  text-align: left;
-}
-
-.study-tool-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--rb-shadow-soft);
-}
-
-.study-tool-card .study-tool-icon {
-  background: color-mix(in srgb, currentColor 14%, transparent) !important;
-  color: inherit !important;
-  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-}
-
-.study-tool-card .study-tool-copy {
-  flex: 1 1 auto;
-}
-
-.study-tool-card .study-tool-copy strong,
-.study-tool-card .study-tool-copy span {
-  color: inherit !important;
-}
-
-.study-tool-card .study-tool-copy span {
-  color: var(--st-muted, currentColor) !important;
-}
-
-.study-tool-card__footer {
-  margin-top: auto;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.study-tool-card__cta {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #1f2320;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-/* Blueprint cards are filled with their section colour and keep the action row
- * horizontal, pinned to the bottom edge so rows of cards align. */
-.blueprint-card {
-  background: var(--bp-bg) !important;
-  border-color: transparent !important;
-}
-
-.blueprint-card__title,
-.blueprint-card__summary,
-.blueprint-card__emphasis {
-  color: var(--bp-text, var(--chrome-text)) !important;
-}
-
-.blueprint-card__summary,
-.blueprint-card__emphasis {
-  color: var(--bp-text-muted, var(--chrome-muted)) !important;
-}
-
-.blueprint-card__actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px !important;
-  margin-top: auto;
-  padding-top: 16px;
-  width: 100%;
-}
-
-.blueprint-btn {
-  min-height: 40px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #1f2320;
-  border: 0;
-  border-radius: 12px;
-  font-weight: 700;
-}
-
-.blueprint-btn.is-ghost {
-  background: transparent;
-  color: var(--bp-text, #faf7ee);
-  border: 1px solid currentColor;
-}
-
-.blueprint-back-btn {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Past daily verses panel inside Study Tools. */
-.past-quotes-panel {
-  margin-top: 18px;
-  padding: 18px;
-  border: 1px solid var(--chrome-line);
-  border-radius: var(--radius-xl);
-  background: var(--chrome-card);
-}
-
-.past-quotes-panel h2 {
-  margin: 0 0 12px;
-  font-size: 1rem;
-}
-
-.past-quotes-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.past-quotes-list li {
-  padding: 12px 14px;
-  border: 1px solid var(--chrome-line);
-  border-radius: var(--radius-md);
-  background: var(--chrome-card-strong);
-}
-
-.past-quotes-list__date {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--chrome-muted);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.past-quotes-list p {
-  margin: 4px 0 0;
-  color: var(--chrome-muted);
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-/* =============================================================================
- * Read & unread book board inside Study Tools. Status colours are role tokens so
- * the board reads the same in both themes; scripture text is untouched.
- * ========================================================================== */
-
-.reading-board {
-  --rb-read: #0f766e;
-  --rb-read-soft: rgba(15, 118, 110, 0.1);
-  --rb-partial: #b45309;
-  --rb-partial-soft: rgba(180, 83, 9, 0.1);
-  margin-top: 20px;
-  padding: 20px;
-  border: 1px solid var(--chrome-line);
-  border-radius: var(--radius-xl);
-  background: var(--chrome-card);
-}
-
-.app-root.theme-dark .reading-board,
-.theme-dark .reading-board,
-body.theme-dark .reading-board {
-  --rb-read: #5eead4;
-  --rb-read-soft: rgba(94, 234, 212, 0.12);
-  --rb-partial: #fbbf24;
-  --rb-partial-soft: rgba(251, 191, 36, 0.12);
-}
-
-.reading-board__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-}
-
-.reading-board__copy h2 {
-  margin: 2px 0 4px;
-  font-size: 1.1rem;
-  line-height: 1.25;
-  color: var(--chrome-text);
-}
-
-.reading-board__copy p {
-  margin: 0;
-  max-width: 46ch;
-  color: var(--chrome-muted);
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
-.reading-board__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.78rem;
-  color: var(--chrome-muted);
-}
-
-.reading-board__head-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-}
-
-.app-root .app-main .reading-board .reading-board__close {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--chrome-line);
-  border-radius: 9px;
-  background: transparent;
-  background-color: transparent;
-  color: var(--chrome-muted);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.app-root .app-main .reading-board .reading-board__close:hover:not(:disabled) {
-  border-color: var(--chrome-accent);
-  background-color: transparent;
-  color: var(--chrome-text);
-}
-
-.app-root .app-main .reading-board .reading-board__close:focus-visible {
-  outline: 2px solid var(--chrome-accent);
-  outline-offset: 2px;
-}
-
-.reading-board__legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.reading-board__dot {
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid var(--chrome-line);
-  border-radius: 3px;
-  background: transparent;
-}
-
-.reading-board__dot.is-read {
-  border-color: var(--rb-read);
-  background: var(--rb-read-soft);
-}
-
-.reading-board__dot.is-partial {
-  border-color: var(--rb-partial);
-  background: var(--rb-partial-soft);
-}
-
-.reading-board__groups {
-  display: grid;
-  gap: 10px;
-}
-
-.reading-board__group {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-}
-
-.reading-board__group-label {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding-top: 8px;
-  font-size: 0.78rem;
-  color: var(--chrome-muted);
-  white-space: nowrap;
-}
-
-.reading-board__group-label span {
-  font-weight: 600;
-  color: var(--chrome-text);
-}
-
-.reading-board__group-label strong {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.reading-board__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-}
-
-/* The chrome-wide `.app-root:not(.page-reader) .app-main button` rule repaints
- * every page button, so these chip rules carry enough specificity to keep their
- * status colours without reaching for !important. */
-.app-root .app-main .reading-board .reading-board__chip {
-  min-height: 34px;
-  padding: 6px 11px;
-  border: 1.5px solid var(--chrome-line);
-  border-radius: 9px;
-  background: transparent;
-  background-color: transparent;
-  color: var(--chrome-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.app-root .app-main .reading-board .reading-board__chip.is-read {
-  border-color: var(--rb-read);
-  background-color: var(--rb-read-soft);
-  color: var(--rb-read);
-}
-
-.app-root .app-main .reading-board .reading-board__chip.is-partial {
-  border-color: var(--rb-partial);
-  background-color: var(--rb-partial-soft);
-  color: var(--rb-partial);
-}
-
-.app-root .app-main .reading-board .reading-board__chip:hover:not(:disabled) {
-  border-color: var(--chrome-accent);
-  color: var(--chrome-text);
-}
-
-.app-root .app-main .reading-board .reading-board__chip.is-read:hover:not(:disabled) {
-  border-color: var(--rb-read);
-  background-color: var(--rb-read-soft);
-  color: var(--rb-read);
-}
-
-.app-root .app-main .reading-board .reading-board__chip.is-partial:hover:not(:disabled) {
-  border-color: var(--rb-partial);
-  background-color: var(--rb-partial-soft);
-  color: var(--rb-partial);
-}
-
-.reading-board__chip:focus-visible {
-  outline: 2px solid var(--chrome-accent);
-  outline-offset: 2px;
-}
-
-.reading-board__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--chrome-line);
-}
-
-.reading-board__footer p {
-  margin: 0;
-  color: var(--chrome-muted);
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.app-root .app-main .reading-board .reading-board__reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--chrome-line);
-  border-radius: 9px;
-  background: transparent;
-  background-color: transparent;
-  color: var(--chrome-muted);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.app-root .app-main .reading-board .reading-board__reset:hover:not(:disabled) {
-  border-color: var(--chrome-accent);
-  background-color: transparent;
-  color: var(--chrome-text);
-}
-
-.reading-board__reset:focus-visible {
-  outline: 2px solid var(--chrome-accent);
-  outline-offset: 2px;
-}
-
-@media (max-width: 760px) {
-  .reading-board {
-    padding: 16px;
-  }
-
-  .reading-board__group {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  .reading-board__group-label {
-    padding-top: 4px;
-  }
-}

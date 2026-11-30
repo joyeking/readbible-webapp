@@ -15,6 +15,7 @@ export const appPaths = {
   prayer: '/prayer',
   help: '/help',
   studyTools: '/study-tools',
+  compare: '/compare',
   plans: '/plans',
   auth: '/auth',
   bibleChapter(location: Pick<BibleLocation, 'bookValue' | 'chapter'>) {

@@ -50,7 +50,6 @@ export default function SettingsPage({
   onSaveCloudMemory,
   onLoadCloudMemory,
   onDesktopDownload,
-  downloadLinks,
 }) {
   const importInputRef = useRef(null);
 
@@ -156,22 +155,11 @@ export default function SettingsPage({
           </div>
           <SettingRow label='Desktop app' description='Use the newest Electron app release, then connect it to the same Worker API for account sync.'>
             <div className='settings-memory-actions'>
-              <button
-                type='button'
-                className='settings-memory-btn'
-                onClick={() => onDesktopDownload('windows')}
-                disabled={!downloadLinks?.windows}
-              >
+              <button type='button' className='settings-memory-btn' onClick={() => onDesktopDownload('windows')}>
                 <Download size={16} aria-hidden='true' />
                 <span>Windows</span>
               </button>
-              <button
-                type='button'
-                className='settings-memory-btn'
-                onClick={() => onDesktopDownload('mac')}
-                disabled={!downloadLinks?.mac}
-                title={downloadLinks?.mac ? 'Download for Mac' : 'Mac download coming soon'}
-              >
+              <button type='button' className='settings-memory-btn' onClick={() => onDesktopDownload('mac')}>
                 <Download size={16} aria-hidden='true' />
                 <span>Mac</span>
               </button>

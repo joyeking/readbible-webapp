@@ -1,0 +1,30 @@
+/* Phone / responsive design — extracted from plans.css.
+ * These rules are imported LAST in main.tsx so they always override desktop edits.
+ * Edit phone layout here, not in the desktop sheet. Do not add max-width rules elsewhere.
+ */
+
+@media (max-width: 720px) {
+  .plans-page .plans-shell,
+  .plans-page .home-section-plans {
+    padding: 16px !important;
+  }
+
+  .plans-page .home-plan-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .plans-page .home-plan-creator-grid,
+  .plans-page .plans-creator-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plans-page .plans-card-icon-btn {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .plans-page .plans-card-cta-btn {
+    min-height: 44px;
+  }
+}

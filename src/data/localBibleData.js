@@ -2,14 +2,14 @@ import { BOOKS, getBookByValue, getVersionByValue } from './catalog.js';
 import { scoreVerseSearch } from '../lib/readerSearch';
 
 const OFFLINE_BIBLE_LOADERS = {
-  kjv: () => import('../../../desktop-app/assets/offline/en_kjv.json?url').then(loadBibleAsset),
-  web: () => import('../../../desktop-app/assets/offline/en_web.json?url').then(loadBibleAsset),
-  asv: () => import('../../../desktop-app/assets/offline/en_asv.json?url').then(loadBibleAsset),
-  bbe: () => import('../../../desktop-app/assets/offline/en_bbe.json?url').then(loadBibleAsset),
-  niv: () => import('../../../desktop-app/assets/offline/en_niv.json?url').then(loadBibleAsset),
-  dra: () => import('../../../desktop-app/assets/offline/en_dra.json?url').then(loadBibleAsset),
-  darby: () => import('../../../desktop-app/assets/offline/en_darby.json?url').then(loadBibleAsset),
-  am_original: () => import('../../../desktop-app/assets/offline/amharic_bible.json?url').then(loadBibleAsset),
+  kjv: () => import('../assets/offline/en_kjv.json?url').then(loadBibleAsset),
+  web: () => import('../assets/offline/en_web.json?url').then(loadBibleAsset),
+  asv: () => import('../assets/offline/en_asv.json?url').then(loadBibleAsset),
+  bbe: () => import('../assets/offline/en_bbe.json?url').then(loadBibleAsset),
+  niv: () => import('../assets/offline/en_niv.json?url').then(loadBibleAsset),
+  dra: () => import('../assets/offline/en_dra.json?url').then(loadBibleAsset),
+  darby: () => import('../assets/offline/en_darby.json?url').then(loadBibleAsset),
+  am_original: () => import('../assets/offline/amharic_bible.json?url').then(loadBibleAsset),
 };
 
 const datasetCache = new Map();
@@ -57,13 +57,19 @@ async function getDataset(versionValue) {
 }
 
 function getBookRecord(dataset, book) {
-  if (!Array.isArray(dataset) || !book) {
+  // Most translations are a plain array of books; the Amharic dataset is an
+  // object with a `books` array, so accept both shapes here.
+  const bookList = Array.isArray(dataset)
+    ? dataset
+    : Array.isArray(dataset?.books) ? dataset.books : null;
+  if (!bookList || !book) {
     return null;
   }
   const bookIndex = BOOKS.findIndex(item => item.value === book.value);
   return (
-    dataset.find(item => String(item?.name || '').toLowerCase() === book.name.toLowerCase()) ||
-    dataset[bookIndex] ||
+    bookList.find(item => String(item?.name || '').toLowerCase() === book.name.toLowerCase()) ||
+    bookList.find(item => String(item?.title || '').toLowerCase() === book.name.toLowerCase()) ||
+    bookList[bookIndex] ||
     null
   );
 }
@@ -94,8 +100,15 @@ export async function loadLocalChapterResult(location) {
     };
   }
 
-  const chapterVerses = bookRecord.chapters[chapter - 1];
-  if (!Array.isArray(chapterVerses)) {
+  const chapterRecord = bookRecord.chapters[chapter - 1];
+  // The bundled Amharic dataset stores chapters as
+  // { chapter, title, verses: [...] } instead of a plain verse array.
+  const chapterVerses = Array.isArray(chapterRecord)
+    ? chapterRecord
+    : Array.isArray(chapterRecord?.verses)
+      ? chapterRecord.verses
+      : null;
+  if (!chapterVerses) {
     return {
       verses: [],
       loading: false,
@@ -129,12 +142,16 @@ export async function searchLocalBible(versionValue, query, limit = 40) {
     return [];
   }
 
-  const dataset = await getDataset(version.value);
+  const rawDataset = await getDataset(version.value);
+  const dataset = Array.isArray(rawDataset)
+    ? rawDataset
+    : Array.isArray(rawDataset?.books) ? rawDataset.books : [];
   const results = [];
 
   BOOKS.forEach((book, bookIndex) => {
     const bookRecord =
       dataset.find(item => String(item?.name || '').toLowerCase() === book.name.toLowerCase()) ||
+      dataset.find(item => String(item?.title || '').toLowerCase() === book.name.toLowerCase()) ||
       dataset[bookIndex] ||
       null;
 
@@ -142,8 +159,11 @@ export async function searchLocalBible(versionValue, query, limit = 40) {
       return;
     }
 
-    bookRecord.chapters.forEach((chapterVerses, chapterIndex) => {
-      if (!Array.isArray(chapterVerses)) {
+    bookRecord.chapters.forEach((chapterRecord, chapterIndex) => {
+      const chapterVerses = Array.isArray(chapterRecord)
+        ? chapterRecord
+        : Array.isArray(chapterRecord?.verses) ? chapterRecord.verses : null;
+      if (!chapterVerses) {
         return;
       }
 

@@ -3,6 +3,7 @@ import {
   BookMarked,
   BookOpen,
   CalendarDays,
+  Columns2,
   HelpCircle,
   House,
   NotebookPen,
@@ -13,7 +14,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { getLocationLabel } from '../data/catalog.js';
-import readBibleLogo from '../../../desktop-app/src/assets/read_bible_icon_production.png';
+import readBibleLogo from '../assets/read_bible_icon_production.png';
 
 const SIDEBAR_ICONS = {
   home: House,
@@ -23,12 +24,18 @@ const SIDEBAR_ICONS = {
   notes: NotebookPen,
   prayerList: Timer,
   studyTools: BookMarked,
+  compare: Columns2,
   settings: Settings,
   help: HelpCircle,
 };
 
 function getSidebarIcon(id) {
   return SIDEBAR_ICONS[id] || BookOpen;
+}
+
+// Editorial numbering shared with the landing page's feature cards (01, 02, …).
+function navNumber(index) {
+  return String(index + 1).padStart(2, '0');
 }
 
 export default function Sidebar({
@@ -107,7 +114,7 @@ export default function Sidebar({
                 </span>
                 {expanded ? (
                   <span className='sidebar-brand-copy'>
-                    <strong>ReadBible</strong>
+                    <strong>READ BIBLE</strong>
                     <span>A quiet place in the Word</span>
                   </span>
                 ) : null}
@@ -129,7 +136,7 @@ export default function Sidebar({
               <span className='sidebar-group-label'>Main menu</span>
             </div>
 
-            {mainItems.map(item => (
+            {mainItems.map((item, index) => (
               <div key={item.id} className='sidebar-nav-section'>
                 <button
                   type='button'
@@ -138,6 +145,7 @@ export default function Sidebar({
                   title={item.label}
                   aria-label={item.label}
                 >
+                  <span className='sidebar-nav-num' aria-hidden='true'>{navNumber(index)}</span>
                   {React.createElement(getSidebarIcon(item.id), {
                     className: 'sidebar-nav-icon',
                     size: 16,
@@ -152,7 +160,7 @@ export default function Sidebar({
 
           <div className='sidebar-group'>
             <div className='sidebar-group-label'>Settings</div>
-            {settingsItems.map(item => (
+            {settingsItems.map((item, index) => (
               <div key={item.id} className='sidebar-nav-section'>
                 <button
                   type='button'
@@ -161,6 +169,7 @@ export default function Sidebar({
                   title={item.label}
                   aria-label={item.label}
                 >
+                  <span className='sidebar-nav-num' aria-hidden='true'>{navNumber(mainItems.length + index)}</span>
                   {React.createElement(getSidebarIcon(item.id), {
                     className: 'sidebar-nav-icon',
                     size: 16,
@@ -181,6 +190,7 @@ export default function Sidebar({
               title='Help'
               aria-label='Help'
             >
+              <span className='sidebar-nav-num' aria-hidden='true'>{navNumber(mainItems.length + settingsItems.length)}</span>
               <HelpCircle className='sidebar-nav-icon' size={16} aria-hidden='true' />
               <span>Help</span>
             </button>

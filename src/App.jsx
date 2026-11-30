@@ -2,6 +2,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogIn, LogOut, Menu, Moon, RefreshCw, Settings, Sun, UserPlus, UserRound } from 'lucide-react';
 import Sidebar from './components/Sidebar.jsx';
+import SiteNav from './components/SiteNav.jsx';
+import GlobalReadingNav from './components/GlobalReadingNav.jsx';
 import Reader from './components/Reader.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import LibraryPage from './components/LibraryPage.jsx';
@@ -12,6 +14,7 @@ import BlueprintPage from './components/BlueprintPage.jsx';
 import PrayerPage from './components/PrayerPage.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
 import StudyToolsPage from './components/StudyToolsPage.jsx';
+import ComparePage from './components/ComparePage.jsx';
 import PlansPage from './components/PlansPage.jsx';
 import HelpPage from './components/HelpPage.jsx';
 import AuthPage from './components/AuthPage.jsx';
@@ -29,7 +32,6 @@ import {
   parseReference,
 } from './data/catalog.js';
 import { getDailyVerse, loadChapterResult, prefetchChapterResult, searchBible } from './data/scripture.js';
-import { getBookProgressStatus, loadBibleProgress, markChapterRead } from './lib/bibleReadingProgress.js';
 import { LIBRARY_CATALOG } from './data/libraryCatalog.js';
 import { BLUEPRINT_SECTIONS } from './data/blueprint.js';
 import { appPaths } from './routes/paths';
@@ -53,7 +55,7 @@ import {
   requestNotificationPermission,
   showOsNotification,
 } from './lib/notifications.js';
-import readBibleLogo from '../../desktop-app/src/assets/read_bible_icon_production.png';
+import readBibleLogo from './assets/read_bible_icon_production.png';
 
 const MAIN_MENU_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -63,6 +65,7 @@ const MAIN_MENU_ITEMS = [
   { id: 'notes', label: 'Notes' },
   { id: 'prayerList', label: 'Prayer List' },
   { id: 'studyTools', label: 'Study Tools' },
+  { id: 'compare', label: 'Compare & Reference' },
 ];
 
 const SETTINGS_EDIT_ITEMS = [
@@ -234,19 +237,6 @@ function downloadJson(filename, data) {
   URL.revokeObjectURL(url);
 }
 
-function startFileDownload(url, filename) {
-  // Use a hidden same-page anchor instead of window.open so the browser starts
-  // the download without leaving the app or showing a GitHub release tab.
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.rel = 'noopener';
-  link.style.display = 'none';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-}
-
 function getTodayLabel() {
   return new Date().toLocaleDateString(undefined, {
     year: 'numeric',
@@ -333,9 +323,6 @@ export default function App() {
   const [recentLocations, setRecentLocations] = useState(() => persistedState?.recentLocations || []);
   const [readerNotice, setReaderNotice] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  // Study Tools keeps its own sub-panels; this remembers which one the user
-  // asked to open (e.g. 'pastQuotes' from the landing verse overlay).
-  const [studyToolsPanel, setStudyToolsPanel] = useState(null);
   const [profileMode, setProfileMode] = useState('login');
   const [profileStatus, setProfileStatus] = useState('');
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -358,6 +345,11 @@ export default function App() {
   plansRef.current = plans;
   const cloudSyncedUserIdRef = useRef(null);
   const cloudPullDoneRef = useRef(false);
+  // Bumped when a cloud pull finishes so the debounced progress/memory push
+  // effects also run for a user who signs in without touching the reader.
+  const [cloudSyncTick, setCloudSyncTick] = useState(0);
+  // A local reader action always wins over a late-arriving cloud pull.
+  const userMovedRef = useRef(false);
   // Live mirror of activePage: the cloud-pull effect runs after an await, so it
   // must read the current page rather than the render-time closure value.
   const activePageRef = useRef(activePage);
@@ -533,6 +525,12 @@ export default function App() {
     if (route === 'study-tools') {
       setActivePage('studyTools');
       setActiveSidebarPanel('studyTools');
+      return;
+    }
+
+    if (route === 'compare') {
+      setActivePage('compare');
+      setActiveSidebarPanel('compare');
       return;
     }
 
@@ -720,16 +718,6 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLocation.bookValue, activeLocation.chapter, activeLocation.verse]);
 
-  // Reading progress: opening a chapter in the reader records it so Study
-  // Tools can show read / partial / unread books.
-  useEffect(() => {
-    if (activePage !== 'reader') {
-      return;
-    }
-    markChapterRead(activeLocation.bookValue, activeLocation.chapter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePage, activeLocation.bookValue, activeLocation.chapter]);
-
   useEffect(() => {
     function checkDueReminders() {
       const now = new Date();
@@ -826,6 +814,9 @@ export default function App() {
     if (cloudSyncedUserIdRef.current === authUser.id) {
       return undefined;
     }
+    // A new sign-in starts fresh: whatever the account has is the position
+    // to resume from unless the user moves locally after this point.
+    userMovedRef.current = false;
     cloudSyncedUserIdRef.current = authUser.id;
     cloudPullDoneRef.current = false;
     let cancelled = false;
@@ -842,11 +833,8 @@ export default function App() {
         localOnly.forEach(({ kind, item, chapterScope }) => {
           pushSavedItem(kind, item, { chapterScope }).catch(() => {});
         });
-        // Restore the cloud reading position only when the user hasn't opened
-        // anything on this device yet (still on the pristine initial tab).
-        // The landing page is a public surface the visitor chose to land on, so
-        // resuming must never pull them out of it; they start reading from the
-        // CTA, which already opens the reader at the current location.
+        // Whether this device still sits on the untouched starter tab. Used
+        // below to decide if a cloud position may safely be restored.
         const first = tabsRef.current[0];
         const pristine =
           tabsRef.current.length === 1 &&
@@ -855,51 +843,54 @@ export default function App() {
           first.chapter === INITIAL_TAB.chapter &&
           first.verse === INITIAL_TAB.verse &&
           first.version === INITIAL_TAB.version;
-        if (pristine && cloud.progress && activePageRef.current !== 'landing') {
-          const restored = {
-            bookValue: bookValueFromApiName(cloud.progress.book) || cloud.progress.book,
-            chapter: Number(cloud.progress.chapter) || 1,
-            verse: Number(cloud.progress.verse) || 1,
-            version: cloud.progress.translation,
-          };
-          if (restored.bookValue && restored.chapter) {
-            openReaderAt(restored);
-          }
-        }
-        // Plan library: two-way merge with the account memory blob (the
-        // desktop app writes plans into the same blob), then push back so
-        // local-only plans propagate to the user's other devices.
+        // Settings, tabs, recent locations and plans all live in the shared
+        // memory blob the desktop app writes. Loading them here makes phone,
+        // desktop web and the desktop app converge on one reading setup.
         try {
           const payload = await authRequest('/api/memory');
           const envelope = (payload && payload.memory && payload.memory.data) || {};
-          const state =
+          const cloudState =
             envelope && typeof envelope.data === 'object' && envelope.data ? envelope.data : {};
-          const cloudPlans = Array.isArray(state.plans) ? state.plans : [];
-          const localPlans = plansRef.current;
-          if (cloudPlans.length) {
-            const merged = mergePlanLibraries(localPlans, cloudPlans);
-            if (!cancelled) {
-              setPlans(merged);
+          const merged = mergePlanLibraries(
+            plansRef.current,
+            Array.isArray(cloudState.plans) ? cloudState.plans : [],
+          );
+          if (!cancelled) {
+            // activePage is left alone on purpose: the landing page stays the
+            // front door instead of being hijacked by a synced page value.
+            applyCloudMemoryState(cloudState);
+            setPlans(merged);
+            // The progress endpoint wins over a stale tab snapshot. Applying
+            // it here (instead of navigate()) also keeps the landing page put.
+            if (
+              cloud.progress &&
+              !userMovedRef.current &&
+              (activePageRef.current !== 'reader' || pristine)
+            ) {
+              const cloudTabs = Array.isArray(cloudState.tabs) && cloudState.tabs.length
+                ? cloudState.tabs.map(tab => normalizeTab(tab)).filter(Boolean)
+                : [];
+              const targetId = cloudTabs.find(tab => tab.id === cloudState.activeTabId)?.id || cloudTabs[0]?.id;
+              applyCloudReadingPosition(cloud.progress, targetId);
             }
-            await authRequest('/api/memory', {
-              method: 'PATCH',
-              body: JSON.stringify({ data: { ...envelope, data: { ...state, plans: merged } } }),
-            });
-          } else if (localPlans.length) {
-            // Nothing in the cloud yet: seed the account with this device's library.
-            await authRequest('/api/memory', {
-              method: 'PATCH',
-              body: JSON.stringify({ data: { ...envelope, data: { ...state, plans: localPlans } } }),
-            });
           }
-        } catch (planSyncError) {
+          await authRequest('/api/memory', {
+            method: 'PATCH',
+            body: JSON.stringify({ data: { ...envelope, data: { ...cloudState, plans: merged } } }),
+          });
+        } catch (memorySyncError) {
           // Memory sync is best-effort; the structured sync above already ran.
         }
       } catch (error) {
         // Pull failure is non-fatal: the local copy stays authoritative and
         // the next sign-in retries.
       } finally {
-        if (!cancelled) cloudPullDoneRef.current = true;
+        if (!cancelled) {
+          cloudPullDoneRef.current = true;
+          // Wake the debounced push effects so a user who signs in without
+          // touching the reader still uploads this device's state.
+          setCloudSyncTick(tick => tick + 1);
+        }
       }
     })();
     return () => {
@@ -917,21 +908,37 @@ export default function App() {
       pushReadingProgress(activeLocation).catch(() => {});
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, [authStatus, activeLocation.bookValue, activeLocation.chapter, activeLocation.verse, activeLocation.version]);
+  }, [authStatus, cloudSyncTick, activeLocation.bookValue, activeLocation.chapter, activeLocation.verse, activeLocation.version]);
 
-  // Debounced plan-library push: keeps the account memory blob current after
-  // any local plan change (create/edit/mark day/note/reminder/color/finish),
-  // mirroring the desktop app's debounced pushPlanLibrary so plans created or
-  // updated on either app reach the other automatically.
+  // Debounced full-memory push: settings, tabs, recent locations, themes and
+  // plans travel through the same blob the desktop app uses, so every device
+  // ends up with the same reading setup.
   useEffect(() => {
     if (authStatus !== 'authenticated' || !cloudPullDoneRef.current) {
       return undefined;
     }
     const timer = window.setTimeout(() => {
-      pushPlanLibraryToCloud(plansRef.current).catch(() => {});
-    }, 1500);
+      pushMemoryToCloud(memoryPayload).catch(() => {});
+    }, 1600);
     return () => window.clearTimeout(timer);
-  }, [authStatus, plans]);
+  }, [authStatus, cloudSyncTick, memoryPayload]);
+
+  // When a backgrounded phone tab comes back, refresh the reading position so
+  // progress made on the desktop shows up without a sign-out/sign-in cycle.
+  // An open reader is never disturbed mid-chapter.
+  useEffect(() => {
+    function handleVisibility() {
+      if (document.visibilityState !== 'visible') return;
+      if (authStatus !== 'authenticated' || activePageRef.current === 'reader') return;
+      authRequest('/api/progress')
+        .then(result => {
+          if (result?.progress) applyCloudReadingPosition(result.progress);
+        })
+        .catch(() => {});
+    }
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [authStatus]);
 
   const savedCollections = useMemo(
     () => ({
@@ -1080,6 +1087,7 @@ export default function App() {
   }, [globalSearch, plans, savedState.bookmarks, savedState.highlights, savedState.notes]);
 
   function updateActiveTab(updates) {
+    userMovedRef.current = true;
     setTabs(prev =>
       prev.map(tab => {
         if (tab.id !== activeTabId) {
@@ -1097,6 +1105,7 @@ export default function App() {
   }
 
   function openReaderAt(location, options = {}) {
+    userMovedRef.current = true;
     const normalized = withDefaults(location, activeLocation);
     setActivePage('reader');
     setActiveSidebarPanel('read');
@@ -1114,54 +1123,97 @@ export default function App() {
     updateActiveTab(normalized);
   }
 
-  // Opens the reader on the daily verse of the day. The rotation stores refs
-  // as "Book Chapter:Verse", so the book name is matched against the catalog
-  // rather than guessed.
-  function openDailyVerseChapter() {
-    const match = String(dailyVerse?.ref || '').match(/^(.*?)\s+(\d+):(\d+)$/);
-    if (!match) {
-      setReaderNotice('That verse reference could not be opened.');
-      return;
-    }
-    const book = BOOKS.find(entry => entry.name.toLowerCase() === match[1].trim().toLowerCase());
-    if (!book) {
-      setReaderNotice('That verse reference could not be opened.');
-      return;
-    }
-    openReaderAt({ bookValue: book.value, chapter: Number(match[2]), verse: Number(match[3]), version: activeLocation.version });
+  // The global reading nav uses the same entry point as the hero CTA, so a
+  // chosen book/chapter always becomes the active reader location.
+  function handleReadChapter(location) {
+    openReaderAt({ ...location, version: location.version || activeLocation.version });
   }
 
-  // Study Tools reading board: jump into a book at its first unread chapter so
-  // the button always moves the reader forward instead of back to chapter one.
-  function openBookFromProgress(bookValue) {
+  // Apply a reading position pulled from the cloud without navigating away
+  // from the page the visitor is on (the landing page stays the front door).
+  function applyCloudReadingPosition(progress, tabId) {
+    if (!progress) return;
+    const bookValue = bookValueFromApiName(progress.book);
+    if (!bookValue) return;
     const book = getBookByValue(bookValue);
-    const progress = loadBibleProgress();
-    const { readCount, total } = getBookProgressStatus(progress, book.value, book.total);
-    const readChapters = new Set(progress[book.value] || []);
-    let chapter = 1;
-    if (readCount > 0 && readCount < total) {
-      const nextUnread = Array.from({ length: total }, (_, index) => index + 1).find(item => !readChapters.has(item));
-      chapter = nextUnread || 1;
+    const restored = {
+      bookValue: book.value,
+      chapter: Math.min(book.total, Math.max(1, Number(progress.chapter) || 1)),
+      verse: Math.max(1, Number(progress.verse) || 1),
+      version: progress.translation || activeLocation.version,
+    };
+    const targetId = tabId || activeTabId;
+    const current = tabsRef.current.find(tab => tab.id === targetId) || tabsRef.current[0];
+    if (
+      current &&
+      current.bookValue === restored.bookValue &&
+      current.chapter === restored.chapter &&
+      current.verse === restored.verse &&
+      current.version === restored.version
+    ) {
+      return;
     }
-    openReaderAt({ bookValue: book.value, chapter, verse: 1, version: activeLocation.version });
+    setTabs(prev => prev.map(tab => (tab.id === targetId ? { ...tab, ...restored } : tab)));
   }
 
-  function openPastDailyQuotes() {
-    setStudyToolsPanel('pastQuotes');
-    setActivePage('studyTools');
-    setActiveSidebarPanel('studyTools');
-    setMobileSidebarOpen(false);
-    if (routerLocation.pathname !== appPaths.studyTools) {
-      navigate(appPaths.studyTools);
+  // Settings, tabs and recent locations live in the shared memory blob that
+  // the desktop app also writes. Pulling them here makes phone, desktop web
+  // and the desktop app converge on one reading setup. activePage and the
+  // saved collections are intentionally excluded: the landing page must stay
+  // the front door, and saved items are merged through their own endpoints.
+  function applyCloudMemoryState(nextState) {
+    if (!nextState || typeof nextState !== 'object') return;
+    if (nextState.themeMode === 'dark' || nextState.themeMode === 'light') setThemeMode(nextState.themeMode);
+    if (typeof nextState.sidebarExpanded === 'boolean') setSidebarExpanded(nextState.sidebarExpanded);
+    if (nextState.sidebarWidth) setSidebarWidth(clampSidebarWidth(nextState.sidebarWidth));
+    if (nextState.libraryType) setLibraryType(nextState.libraryType);
+    if (nextState.fontSize) setFontSize(Math.max(15, Math.min(30, parseInt(nextState.fontSize, 10))));
+    if (nextState.fontFamily) setFontFamily(nextState.fontFamily);
+    if (READER_THEME_OPTIONS.some(theme => theme.id === nextState.readerTheme)) setReaderTheme(nextState.readerTheme);
+
+    const cloudTabs = Array.isArray(nextState.tabs) && nextState.tabs.length
+      ? nextState.tabs.map(tab => normalizeTab(tab)).filter(Boolean)
+      : null;
+    if (cloudTabs && cloudTabs.length && !userMovedRef.current) {
+      setTabs(cloudTabs);
+      setActiveTabId(cloudTabs.find(tab => tab.id === nextState.activeTabId)?.id || cloudTabs[0].id);
     }
+
+    if (Array.isArray(nextState.recentLocations)) {
+      setRecentLocations(
+        nextState.recentLocations.map(normalizeRecentEntry).filter(Boolean).slice(0, 12),
+      );
+    }
+  }
+
+  // Merge-push the whole memory snapshot while preserving any keys another
+  // device owns, so a phone write never drops desktop settings (or vice versa).
+  async function pushMemoryToCloud(localState) {
+    const response = await authRequest('/api/memory');
+    const envelope = (response && response.memory && response.memory.data) || {};
+    const cloudState =
+      envelope && typeof envelope.data === 'object' && envelope.data ? envelope.data : {};
+    const cloudPlans = Array.isArray(cloudState.plans) ? cloudState.plans : [];
+    const mergedPlans = mergePlanLibraries(
+      Array.isArray(localState.plans) ? localState.plans : [],
+      cloudPlans,
+    );
+    const nextState = { ...cloudState, ...localState, plans: mergedPlans };
+    await authRequest('/api/memory', {
+      method: 'PATCH',
+      body: JSON.stringify({ data: { ...envelope, data: nextState } }),
+    });
+    return mergedPlans;
   }
 
   function handleTabSelect(tabId) {
+    userMovedRef.current = true;
     setActiveTabId(tabId);
     setActivePage('reader');
   }
 
   function handleTabAdd() {
+    userMovedRef.current = true;
     const nextTab = { id: createTabId(), ...activeLocation };
     setTabs(prev => [...prev, nextTab]);
     setActiveTabId(nextTab.id);
@@ -1250,6 +1302,13 @@ export default function App() {
       setActiveSidebarPanel('studyTools');
       setMobileSidebarOpen(false);
       navigate(appPaths.studyTools);
+      return;
+    }
+    if (id === 'compare') {
+      setActivePage('compare');
+      setActiveSidebarPanel('compare');
+      setMobileSidebarOpen(false);
+      navigate(appPaths.compare);
       return;
     }
     if (id === 'settings') {
@@ -1736,6 +1795,16 @@ export default function App() {
       localOnly.forEach(({ kind, item, chapterScope }) => {
         pushSavedItem(kind, item, { chapterScope }).catch(() => {});
       });
+      try {
+        const memoryResponse = await authRequest('/api/memory');
+        const cloudState = memoryResponse?.memory?.data?.data;
+        if (cloudState && typeof cloudState === 'object') applyCloudMemoryState(cloudState);
+        if (cloud.progress) applyCloudReadingPosition(cloud.progress);
+      } catch (error) {
+        // A missing memory blob is not fatal; structured data already synced.
+      }
+      await pushMemoryToCloud(memoryPayload);
+      setCloudSyncTick(tick => tick + 1);
       setProfileStatus('Synced with your desktop.');
       setReaderNotice('Synced with your desktop.');
     } catch (error) {
@@ -1779,10 +1848,7 @@ export default function App() {
       } catch (error) {
         // No cloud memory yet (or unreachable): save the local library as-is.
       }
-      await authRequest('/api/memory', {
-        method: 'PATCH',
-        body: JSON.stringify({ data: createMemorySnapshot({ ...memoryPayload, plans: plansToSave }) }),
-      });
+      await pushMemoryToCloud({ ...memoryPayload, plans: plansToSave });
       setProfileStatus('Memory synced to your account.');
       setReaderNotice('Memory synced to your account.');
     } catch (error) {
@@ -1839,10 +1905,7 @@ export default function App() {
     // asked for Mac must not be handed a Windows .exe.
     const downloadUrl = links[platform] || '';
     if (downloadUrl) {
-      startFileDownload(
-        downloadUrl,
-        platform === 'mac' ? 'ReadBible-macOS.dmg' : 'ReadBible-Windows-x64.zip',
-      );
+      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
     } else {
       const envKey = platform === 'mac' ? 'VITE_DESKTOP_DOWNLOAD_MAC_URL' : 'VITE_DESKTOP_DOWNLOAD_WINDOWS_URL';
       setReaderNotice(`The ${platform === 'mac' ? 'Mac' : 'Windows'} download is not available yet. Set ${envKey} to enable it.`);
@@ -1861,13 +1924,9 @@ export default function App() {
           themeMode={themeMode}
           onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
           onStartReading={() => openReaderAt(activeLocation)}
+          readingLocation={activeLocation}
+          onReadChapter={handleReadChapter}
           onOpenPlans={() => handleSidebarAction('plans')}
-          onOpenBookmarks={() => handleSidebarAction('saved')}
-          onOpenNotes={() => handleSidebarAction('notes')}
-          onReadFullChapter={openDailyVerseChapter}
-          onOpenPastQuotes={openPastDailyQuotes}
-          plans={plans}
-          savedState={savedState}
           onDownload={handleDesktopDownload}
           onOpenPrayer={() => handleSidebarAction('prayerList')}
           onOpenSignIn={() => {
@@ -2018,6 +2077,24 @@ export default function App() {
         </button>
       </div>
 
+      <SiteNav
+        themeMode={themeMode}
+        onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
+        onOpenSignIn={() => {
+          setProfileMode('login');
+          setActivePage('auth');
+          setActiveSidebarPanel('');
+          navigate(appPaths.auth);
+        }}
+        onNavigate={id => handleSidebarAction(id)}
+        accountLabel='Account'
+        activePanel={activeSidebarPanel}
+      />
+
+      {activePage !== 'reader' ? (
+        <GlobalReadingNav location={activeLocation} onOpen={handleReadChapter} />
+      ) : null}
+
       <div className='app-shell'>
         <Sidebar
           mainItems={MAIN_MENU_ITEMS}
@@ -2086,11 +2163,8 @@ export default function App() {
             <LibraryPage
               libraryType={libraryType}
               onBackHome={() => {
-                setActivePage('studyTools');
-                setActiveSidebarPanel('studyTools');
-                if (routerLocation.pathname !== appPaths.studyTools) {
-                  navigate(appPaths.studyTools);
-                }
+                setActivePage('landing');
+                setActiveSidebarPanel('home');
               }}
               onOpenReader={version => {
                 openReaderAt({ ...activeLocation, version });
@@ -2121,13 +2195,6 @@ export default function App() {
             <VerseNotesPage noteItems={savedCollections.noteItems} onOpenLocation={openReaderAt} />
           ) : activePage === 'blueprint' ? (
             <BlueprintPage
-              onBack={() => {
-                setActivePage('studyTools');
-                setActiveSidebarPanel('studyTools');
-                if (routerLocation.pathname !== appPaths.studyTools) {
-                  navigate(appPaths.studyTools);
-                }
-              }}
               onOpenLocation={location => openReaderAt(location)}
               onShowNotice={setReaderNotice}
               onCreateLinkedNote={section => {
@@ -2144,12 +2211,8 @@ export default function App() {
             <PrayerPage />
           ) : activePage === 'studyTools' ? (
             <StudyToolsPage
-              initialPanel={studyToolsPanel}
-              onPanelConsumed={() => setStudyToolsPanel(null)}
               onOpenLibrary={openLibrary}
-              onOpenBook={openBookFromProgress}
               onOpenBlueprint={() => {
-                setStudyToolsPanel(null);
                 setActivePage('blueprint');
                 setActiveSidebarPanel('studyTools');
                 setMobileSidebarOpen(false);
@@ -2256,7 +2319,15 @@ export default function App() {
               onSaveCloudMemory={handleSaveCloudMemory}
               onLoadCloudMemory={handleLoadCloudMemory}
               onDesktopDownload={handleDesktopDownload}
-              downloadLinks={getDesktopDownloadLinks()}
+            />
+          ) : activePage === 'compare' ? (
+            <ComparePage
+              books={BOOKS}
+              versions={VERSIONS}
+              location={activeLocation}
+              onBack={() => openReaderAt(activeLocation)}
+              onOpenLocation={openReaderAt}
+              onShowNotice={setReaderNotice}
             />
           ) : activePage === 'help' ? (
             <HelpPage />

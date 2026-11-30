@@ -1,0 +1,1033 @@
+/*
+ * New designs ported from the current Bun build of Read Bible:
+ *  1. Compare & Reference page — parallel translations + original
+ *     Hebrew/Greek interlinear text.
+ *  2. Split view in the reader — two translations side by side.
+ *
+ * Kept in a separate stylesheet so the legacy design in app.css is untouched.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Compare & Reference page                                            */
+/* ------------------------------------------------------------------ */
+.compare-page {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: var(--space-3) var(--page-padding) 64px;
+  color: var(--chrome-text, #2a241d);
+}
+
+.page-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--chrome-muted, #7a6f60);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.page-back-link:hover { color: var(--chrome-accent, #0f766e); }
+
+.page-hero { margin-bottom: 22px; }
+.page-hero h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-reader, Georgia, serif);
+  font-size: clamp(1.7rem, 2.6vw, 2.35rem);
+  line-height: 1.15;
+}
+.page-hero p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--chrome-muted, #7a6f60);
+  line-height: 1.6;
+}
+
+.compare-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.compare-field { display: flex; flex-direction: column; gap: 6px; }
+.compare-field-label {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.65;
+  font-size: 11px;
+  font-weight: 700;
+}
+.compare-field select {
+  min-width: 180px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2));
+  border-radius: 10px;
+  background: var(--chrome-card, #fff6e7);
+  color: inherit;
+  font: inherit;
+}
+.compare-open-reader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--chrome-accent, #0f766e);
+  color: #fffdf8;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.compare-open-reader:disabled { opacity: 0.65; cursor: progress; }
+.theme-dark .compare-open-reader { color: #06251e; }
+
+.compare-mode-toggle {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  gap: 4px;
+  width: fit-content;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2));
+  border-radius: 12px;
+}
+.compare-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.compare-mode-btn.active {
+  background: var(--chrome-accent, #0f766e);
+  color: #fffdf8;
+  opacity: 1;
+}
+.theme-dark .compare-mode-btn.active { color: #06251e; }
+
+.compare-chips-wrap { margin-bottom: 16px; }
+.compare-version-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.compare-chip {
+  padding: 7px 12px;
+  border: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2));
+  border-radius: 999px;
+  background: var(--chrome-card, #fff6e7);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.compare-chip.active {
+  border-color: var(--chrome-accent, #0f766e);
+  background: var(--chrome-accent, #0f766e);
+  color: #fffdf8;
+}
+.theme-dark .compare-chip.active { color: #06251e; }
+
+.compare-table-scroll { overflow-x: auto; padding: 2px; }
+.compare-table { display: flex; flex-direction: column; gap: 2px; min-width: 640px; }
+.compare-head-row,
+.compare-row {
+  display: grid;
+  align-items: start;
+  gap: 10px;
+  padding: 8px;
+}
+.compare-head-row {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+  font-size: 12px;
+}
+.compare-head-verse { text-align: center; }
+.compare-head-version { text-align: left; }
+.compare-row { border-radius: 12px; }
+.compare-row:nth-child(2n) { background: rgba(127, 122, 104, 0.08); }
+.compare-verse-col { opacity: 0.8; font-weight: 700; }
+.compare-verse-body { font-size: 14px; line-height: 1.55; }
+.compare-missing { opacity: 0.4; }
+.compare-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px 8px;
+  opacity: 0.75;
+}
+
+/* ------------------------------------------------------------------ */
+/* Original-language interlinear                                       */
+/* ------------------------------------------------------------------ */
+.reference-page { position: relative; z-index: 1; }
+.reference-intro { margin: 6px 0 18px; }
+.reference-intro h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-reader, Georgia, serif);
+  font-size: 1.35rem;
+}
+.reference-intro p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--chrome-muted, #7a6f60);
+  line-height: 1.6;
+}
+
+.reference-status {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+  padding: 22px 8px;
+  opacity: 0.8;
+}
+.reference-status p { margin: 0; line-height: 1.6; }
+.spin { animation: rb-new-spin 1s linear infinite; }
+@keyframes rb-new-spin { to { transform: rotate(360deg); } }
+
+.reference-language-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: var(--chrome-muted, #7a6f60);
+  font-size: 12px;
+}
+.reference-lang-badge,
+.reference-sample-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--chrome-accent, #0f766e);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+}
+.reference-sample-badge { background: rgba(127, 122, 104, 0.14); color: inherit; }
+
+.reference-list { display: flex; flex-direction: column; gap: 10px; }
+.reference-verse {
+  overflow: hidden;
+  border: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2));
+  border-radius: 16px;
+  background: var(--chrome-card, #fff6e7);
+}
+.reference-verse-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.reference-verse-num { min-width: 20px; opacity: 0.7; font-weight: 700; }
+.reference-verse-text { flex: 1; font-family: var(--font-reader, Georgia, serif); line-height: 1.55; }
+.reference-verse-lang {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+  font-size: 11px;
+}
+.reference-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 14px 16px;
+}
+.reference-word {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 96px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(127, 122, 104, 0.08);
+}
+.reference-strongs {
+  color: var(--chrome-accent, #0f766e);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.reference-strongs:hover { text-decoration: underline; }
+.reference-word-original { direction: rtl; font-size: 22px; line-height: 1.35; }
+.reference-word.greek .reference-word-original { direction: ltr; }
+.reference-word-translit { direction: ltr; text-align: right; opacity: 0.75; font-size: 12px; }
+.reference-word.greek .reference-word-translit { text-align: left; }
+.reference-word-gloss { direction: ltr; text-align: right; font-size: 13px; }
+.reference-word.greek .reference-word-gloss { text-align: left; }
+.reference-word-morph { direction: ltr; text-align: right; opacity: 0.55; font-size: 10px; }
+.reference-word.greek .reference-word-morph { text-align: left; }
+.reference-open-verse {
+  display: block;
+  margin: 0 14px 14px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--chrome-accent, #0f766e);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.reference-open-verse:hover { text-decoration: underline; }
+
+/* ------------------------------------------------------------------ */
+/* Reader — split view (two translations side by side)                 */
+/* ------------------------------------------------------------------ */
+.reader-split-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.reader-split-toggle:hover { background: rgba(127, 122, 104, 0.12); }
+.reader-split-toggle.active {
+  border-color: var(--chrome-line, rgba(93, 78, 55, 0.2));
+  background: var(--chrome-card, #fff6e7);
+  box-shadow: inset 0 0 0 1px rgba(127, 122, 104, 0.08);
+}
+
+.reader-layout.is-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1px;
+  background: var(--chrome-line, rgba(93, 78, 55, 0.2));
+}
+.reader-layout.is-split > .reader-panel { min-width: 0; }
+
+.reader-split-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--reader-bg, var(--chrome-card, #fff6e7));
+}
+.reader-split-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--reader-ui-border, var(--chrome-line, rgba(93, 78, 55, 0.2)));
+}
+.reader-split-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.12);
+  color: var(--chrome-accent, #0f766e);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+  font-weight: 800;
+}
+.reader-split-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-reader, Georgia, serif);
+  font-size: 14px;
+}
+.reader-split-version { opacity: 0.7; font-size: 12px; }
+.reader-split-controls { display: flex; align-items: center; gap: 6px; }
+.reader-split-controls select {
+  max-width: 96px;
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 1px solid var(--reader-ui-border, var(--chrome-line, rgba(93, 78, 55, 0.2)));
+  border-radius: 8px;
+  background: var(--chrome-card, #fff6e7);
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+}
+.reader-split-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--reader-ui-border, var(--chrome-line, rgba(93, 78, 55, 0.2)));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.reader-split-controls button:disabled { opacity: 0.35; cursor: default; }
+
+.reader-split-verse-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px 16px 24px;
+  font-family: var(--reader-current-font-family, var(--font-reader, Georgia, serif));
+  font-size: var(--reader-current-font-size, 19px);
+  line-height: 1.75;
+}
+.reader-split-verse { display: flex; gap: 10px; margin-bottom: 12px; }
+.reader-split-verse-num {
+  flex: none;
+  min-width: 22px;
+  padding-top: 4px;
+  opacity: 0.55;
+  font-size: 0.7em;
+  font-weight: 700;
+}
+.reader-split-verse-text { flex: 1; }
+.reader-split-state { padding: 24px 8px; opacity: 0.75; font-size: 13px; }
+
+.reader-tab-partner { opacity: 0.78; }
+.reader-tab-partner::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--chrome-accent, #0f766e);
+  vertical-align: middle;
+}
+
+@media (max-width: 900px) {
+  .reader-layout.is-split { grid-template-columns: minmax(0, 1fr); }
+  .reader-split-pane { min-height: 340px; border-bottom: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2)); }
+  .compare-table { min-width: 520px; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Light mode: the landing page's parchment, everywhere                */
+/* ------------------------------------------------------------------ */
+.app-root.theme-light,
+.app-root.theme-light .app-main,
+body.theme-light {
+  background: #f4f0e6 !important;
+}
+.app-root.theme-light .landing {
+  background: #f4f0e6 !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reader: quiet scrollbar (the standard one looked out of place)      */
+/* ------------------------------------------------------------------ */
+.app-root.page-reader .reader-verse-list,
+.app-root.page-reader .reader-split-verse-list {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+.app-root.page-reader .reader-verse-list::-webkit-scrollbar,
+.app-root.page-reader .reader-split-verse-list::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Numbered sidebar — editorial numbering from the landing page        */
+/* ------------------------------------------------------------------ */
+.app-root .sidebar-nav-btn {
+  position: relative;
+  gap: 9px !important;
+}
+.app-root .sidebar-nav-num {
+  flex: 0 0 24px;
+  width: 24px;
+  font-family: var(--lg-serif, Georgia, serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  opacity: 0.72;
+  line-height: 1;
+}
+.app-root .sidebar.is-collapsed .sidebar-nav-num { display: none; }
+.app-root .sidebar-brand-copy strong {
+  font-family: var(--lg-serif, Georgia, serif);
+  font-size: 16px;
+  letter-spacing: 0.12em;
+}
+.app-root .sidebar-brand-copy > span {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.app-root .sidebar-nav-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reader history/tab nav as a right-side vertical rail                */
+/* ------------------------------------------------------------------ */
+/* The rail is fixed to the viewport, so none of its ancestors may create a
+   containing block (blur/filter/transform would shrink it to the strip). */
+.app-root.page-reader .reader-top-chrome,
+.app-root.page-reader .reader-top-chrome .reader-top-strip {
+  transform: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  will-change: auto !important;
+  contain: none !important;
+  perspective: none !important;
+}
+.app-root.page-reader .reader-top-chrome {
+  top: 52px !important;
+  right: calc(var(--reader-rail-width, 124px) + 18px) !important;
+}
+/* The book/chapter/search row attaches to the nav as a flat second row —
+   no separate rounded card. It stays put when the main nav scrolls away. */
+.app-root.page-reader .reader-top-chrome .reader-top-strip {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+.app-root.page-reader .reader-top-chrome .reader-toolbar {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--chrome-bg, #f4f0e6) !important;
+  border-bottom: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2)) !important;
+  padding: 6px 24px !important;
+}
+.app-root.page-reader .reader-workspace {
+  --reader-chrome-space: 104px !important;
+}
+.app-root.page-reader .reader-layout {
+  /* Reserve exactly the rail's width so the rail sits flush with the card. */
+  padding-right: var(--reader-rail-width, 124px) !important;
+}
+.app-root.page-reader .reader-tabs-bar {
+  position: fixed !important;
+  top: 118px;
+  right: 0;
+  bottom: 0;
+  height: calc(100vh - 118px) !important;
+  width: var(--reader-rail-width, 124px) !important;
+  max-height: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start;
+  gap: 8px !important;
+  padding: 12px 8px !important;
+  border: 0 !important;
+  border-left: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2)) !important;
+  border-radius: 0 !important;
+  background: var(--reader-bg, #ffffff) !important;
+  box-shadow: none !important;
+  z-index: 290;
+  overflow: visible;
+}
+.app-root.page-reader .reader-tabs-nav {
+  flex-direction: column !important;
+  width: 100%;
+  gap: 6px;
+}
+.app-root.page-reader .reader-tabs-nav-btn {
+  width: 30px;
+  height: 26px;
+}
+.app-root.page-reader .reader-split-toggle {
+  width: 100%;
+  justify-content: center;
+}
+.app-root.page-reader .reader-tabs-list {
+  flex-direction: column !important;
+  align-items: center;
+  flex: 1 1 auto;
+  width: 100%;
+  gap: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.app-root.page-reader .reader-tab-btn,
+.app-root.page-reader .reader-tab-add {
+  width: calc(100% - 2px);
+  min-height: 32px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 6px !important;
+  margin: 0;
+}
+.app-root.page-reader .reader-tab-main { font-size: 11px; }
+.app-root.page-reader .reader-rail-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 30;
+}
+.app-root.page-reader .reader-rail-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+.app-root.page-reader .reader-rail-resizer:hover::after,
+.app-root.page-reader .reader-rail-resizer.is-resizing::after {
+  background: var(--chrome-accent, #0f766e);
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared landing-style nav on every app page                          */
+/* ------------------------------------------------------------------ */
+.site-nav {
+  --lg-bg: var(--chrome-bg, #f4f0e6);
+  --lg-surface: var(--chrome-card, #faf7ee);
+  --lg-text: var(--chrome-text, #1f2320);
+  --lg-muted: var(--chrome-muted, #6b675d);
+  --lg-border: var(--chrome-line, #d8d0bd);
+  --lg-accent: var(--chrome-accent, #30331e);
+  --lg-active: var(--chrome-accent, #0f766e);
+  --lg-active-hover: var(--chrome-accent-2, #0b5c56);
+  --lg-serif: 'Cormorant Garamond', 'EB Garamond', Garamond, Georgia, serif;
+  --lg-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+}
+/* The landing-style nav is the only navigation surface on app pages. */
+.app-root:not(.page-landing) {
+  --chrome-sidebar-width: 0px !important;
+}
+.app-root:not(.page-landing) .sidebar-shell,
+.app-root:not(.page-landing) .sidebar-backdrop,
+.app-root:not(.page-landing) .app-mobile-logo {
+  display: none !important;
+}
+.app-root:not(.page-landing) .app-main {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  width: 100% !important;
+}
+.app-root:not(.page-landing) .site-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 120;
+  margin: 0;
+  padding: 0;
+}
+.app-root:not(.page-landing) .site-nav .landing-nav__inner {
+  width: 100%;
+  max-width: none;
+  padding: 7px 24px;
+  gap: 14px;
+}
+.app-root:not(.page-landing) .site-nav .landing-brand__logo {
+  width: 26px;
+  height: 26px;
+}
+.app-root:not(.page-landing) .site-nav .landing-brand__text strong {
+  font-size: 15px;
+}
+.app-root:not(.page-landing) .site-nav .landing-brand__text small {
+  font-size: 9px;
+}
+.app-root:not(.page-landing) .site-nav .landing-nav__links {
+  gap: 18px;
+}
+.app-root:not(.page-landing) .site-nav .landing-nav__link {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.app-root:not(.page-landing) .app-shell {
+  padding-top: 52px;
+}
+/* The landing-style nav owns theme/account controls on every page. */
+.app-root:not(.page-landing) .app-floating-controls {
+  display: none !important;
+}
+
+@media (max-width: 1000px) {
+  .app-root:not(.page-landing) .site-nav { left: 0; }
+  .app-root:not(.page-landing) .app-shell { padding-top: 52px; }
+
+  /* The landing-style nav replaces the old mobile chrome entirely. */
+  .app-root:not(.page-landing) .app-mobile-logo,
+  .app-root:not(.page-landing) .app-floating-controls,
+  .app-root:not(.page-landing) .app-mobile-masthead {
+    display: none !important;
+  }
+
+  .app-root.page-reader .reader-top-chrome { top: 48px !important; }
+  .app-root.page-reader .reader-workspace { --reader-chrome-space: 100px !important; }
+}
+
+@media (max-width: 600px) {
+  .app-root:not(.page-landing) .site-nav .landing-nav__inner {
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .app-root:not(.page-landing) .site-nav .landing-nav__actions {
+    gap: 6px;
+  }
+  .app-root:not(.page-landing) .site-nav .landing-btn--primary {
+    display: none;
+  }
+  .site-nav__sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .site-nav__sheet a,
+  .site-nav__sheet button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .site-nav__sheet .is-active {
+    color: var(--lg-active, #0f766e);
+    font-weight: 600;
+  }
+  .site-nav__num {
+    flex: 0 0 24px;
+    font-family: var(--lg-serif, Georgia, serif);
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    opacity: 0.72;
+  }
+}
+
+/* Phone-only access to the new split-view design. */
+.reader-phone-split-btn { display: none; }
+
+@media (max-width: 1000px) {
+  .app-root.page-reader .reader-tabs-bar {
+    position: static !important;
+    width: 100% !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    max-height: 36px !important;
+    padding: 2px 6px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .app-root.page-reader .reader-tabs-nav { flex-direction: row !important; width: auto; }
+  .app-root.page-reader .reader-tabs-list {
+    flex-direction: row !important;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .app-root.page-reader .reader-tab-btn,
+  .app-root.page-reader .reader-tab-add { width: auto; flex-wrap: nowrap; }
+  .app-root.page-reader .reader-rail-resizer { display: none; }
+  .app-root.page-reader .reader-layout { padding-right: 0 !important; }
+  .app-root.page-reader .reader-top-chrome { right: 0 !important; }
+
+  /* Phone: the new designs need controls that are not inside the desktop
+     tab strip (which the phone layout hides). */
+  .reader-phone-split-btn {
+    position: fixed;
+    right: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 520;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2));
+    border-radius: 999px;
+    background: var(--chrome-card, #fff6e7);
+    color: var(--chrome-text, #2a241d);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: var(--shadow-card, 0 12px 24px rgba(24, 18, 12, 0.08));
+    cursor: pointer;
+  }
+  .reader-phone-split-btn.active {
+    border-color: var(--chrome-accent, #0f766e);
+    color: var(--chrome-accent, #0f766e);
+  }
+
+  /* Phone split view stacks the two panes and lets the page scroll to the
+     partner pane instead of clipping it. */
+  .app-root.page-reader .reader-layout.is-split {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto !important;
+  }
+  .app-root.page-reader .reader-layout.is-split > .reader-panel,
+  .app-root.page-reader .reader-layout.is-split > .reader-split-pane {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 720px) {
+  /* The shared nav sits above the reader; keep the reader chrome directly
+     beneath it and start the verses below the chrome so nothing overlaps. */
+  .app-root.page-reader .reader-top-chrome { top: 48px !important; }
+  .app-root.page-reader .reader-layout {
+    top: 44px !important;
+    padding-top: 0 !important;
+  }
+  .app-root.page-reader .reader-verse-list { padding-top: 8px !important; }
+
+  /* Old and New Testament as two columns instead of stacked sections. */
+  .reader-location-picker__book-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .reader-location-picker__book-section + .reader-location-picker__book-section {
+    margin-top: 0 !important;
+  }
+  .reader-location-picker__book-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+  .reader-location-picker__book {
+    min-height: 44px !important;
+    padding: 0 9px !important;
+  }
+  .reader-location-picker__book-name { font-size: 0.78rem !important; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Final fixes: only the main nav hides; the reader bar stays put      */
+/* ------------------------------------------------------------------ */
+.site-nav { transition: transform 0.24s ease; }
+.site-nav--hidden { transform: translateY(-110%) !important; }
+
+/* Defeat the legacy clean-reading behaviour that disappears the
+   book/chapter/search bar (and the rail inside it) on scroll-down. */
+.app-root.page-reader .reader-top-chrome,
+.app-root.page-reader .reader-top-chrome .reader-top-strip,
+.app-root.page-reader .reader-top-chrome .reader-toolbar,
+.app-root.page-reader .reader-tabs-bar {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  pointer-events: auto !important;
+  display: flex !important;
+}
+.app-root.page-reader .reader-top-chrome .reader-top-strip { display: flex !important; }
+.app-root.page-reader .reader-top-chrome .reader-toolbar { display: flex !important; }
+
+/* Book/chapter bar: full width, no gaps, sitting directly on the text. */
+.app-root.page-reader .reader-top-chrome,
+.app-root.page-reader .reader-top-chrome .reader-toolbar {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100vw !important;
+  margin: 0 !important;
+}
+.app-root.page-reader .reader-top-chrome .reader-toolbar {
+  padding: 6px 16px !important;
+  border-radius: 0 !important;
+  flex-wrap: nowrap !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  overflow: visible !important;
+}
+.app-root.page-reader .reader-workspace { --reader-chrome-space: 60px !important; }
+.app-root.page-reader .reader-layout { padding-top: 60px !important; }
+.app-root.page-reader .reader-panel { padding-top: 0 !important; }
+.app-root.page-reader .reader-verse-list { padding-top: 4px !important; }
+
+/* When the main nav slides away, the book/chapter bar moves up into its
+   place and the reading area grows to use the freed space. */
+.site-nav--hidden ~ .app-shell .reader-top-chrome { top: 0 !important; }
+.site-nav--hidden ~ .app-shell .reader-layout {
+  top: 0 !important;
+  padding-top: 8px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Split mode: bound both panes to the viewport so each scrolls        */
+/* ------------------------------------------------------------------ */
+.app-root.page-reader .reader-layout {
+  height: calc(100vh - 112px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.app-root.page-reader .reader-layout.is-split {
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+.app-root.page-reader .reader-panel,
+.app-root.page-reader .reader-split-pane {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.app-root.page-reader .reader-verse-list,
+.app-root.page-reader .reader-split-verse-list {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* Rail sits inside the reading card's rounded bracket. */
+.app-root.page-reader .reader-tabs-bar {
+  top: 112px !important;
+  height: calc(100vh - 112px) !important;
+  border-radius: 0 24px 24px 0 !important;
+}
+.app-root.page-reader .reader-layout.is-split > .reader-panel {
+  border-radius: 24px 0 0 24px !important;
+}
+.site-nav--hidden ~ .app-shell .reader-tabs-bar {
+  top: 60px !important;
+  height: calc(100vh - 60px) !important;
+}
+
+/* The rail is decorative except for its controls: never let its surface
+   swallow clicks meant for the partner pane underneath. */
+.app-root.page-reader .reader-tabs-bar { pointer-events: none !important; }
+.app-root.page-reader .reader-tabs-bar button,
+.app-root.page-reader .reader-tabs-bar select,
+.app-root.page-reader .reader-tabs-bar .reader-rail-resizer {
+  pointer-events: auto !important;
+}
+
+/* Partner pane uses the same reader text colour as the main pane. */
+.app-root.page-reader .reader-split-pane,
+.app-root.page-reader .reader-split-header,
+.app-root.page-reader .reader-split-title,
+.app-root.page-reader .reader-split-verse-list,
+.app-root.page-reader .reader-split-verse-text,
+.app-root.page-reader .reader-split-verse-num {
+  color: var(--reader-text, #1f2933) !important;
+}
+
+/* Dark theme: split controls need their own legible palette. */
+.app-root.theme-dark .reader-split-pane,
+.app-root.theme-dark .reader-split-header,
+.app-root.theme-dark .reader-split-title,
+.app-root.theme-dark .reader-split-version,
+.app-root.theme-dark .reader-split-verse-list,
+.app-root.theme-dark .reader-split-verse-text {
+  color: var(--reader-text, #f6efe2) !important;
+}
+.app-root.theme-dark .reader-split-controls button,
+.app-root.theme-dark .reader-split-controls select {
+  background: #23272a !important;
+  color: #f6efe2 !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+.app-root.theme-dark .reader-split-controls button:disabled {
+  opacity: 0.45;
+}
+.app-root.theme-dark .reader-split-pane {
+  background: var(--reader-bg, #16181a) !important;
+}
+.app-root.theme-dark .reader-split-tag {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f6efe2 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Remove the floating bottom action bar. */
+.app-root.page-reader .reader-chapter-footer { display: none !important; }
+
+/* Split view: clear divider between the two reading panes. */
+.app-root.page-reader .reader-layout.is-split { gap: 0 !important; background: transparent !important; }
+.app-root.page-reader .reader-layout.is-split > .reader-panel {
+  border-right: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2)) !important;
+}
+.app-root.page-reader .reader-layout.is-split .reader-panel-header { display: none !important; }
+.app-root.page-reader .reader-main-split-header .reader-split-controls { margin-left: auto; }
+.app-root.page-reader .reader-split-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.app-root.page-reader .reader-split-controls select {
+  max-width: 84px;
+  min-width: 60px;
+  font-size: 11px;
+}
+
+/* Mid-pane chapter arrows — only the last-clicked pane shows them. */
+.app-root.page-reader .reader-panel,
+.app-root.page-reader .reader-split-pane {
+  position: relative !important;
+}
+.app-root.page-reader .reader-split-side-nav {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.app-root.page-reader .reader-split-side-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--chrome-line, rgba(93, 78, 55, 0.2));
+  border-radius: 999px;
+  background: var(--chrome-card, #fff);
+  color: var(--chrome-text, #2a241d);
+  box-shadow: var(--shadow-card, 0 4px 12px rgba(24, 18, 12, 0.12));
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.app-root.page-reader .reader-split-side-btn.is-prev { left: 6px; }
+.app-root.page-reader .reader-split-side-btn.is-next { right: 6px; }
+.app-root.page-reader .is-active-pane .reader-split-side-btn { opacity: 1; }
+.app-root.page-reader .reader-split-side-btn:hover {
+  background: var(--chrome-accent, #0f766e);
+  color: #fff;
+}
+.app-root.page-reader .reader-split-side-btn:disabled { opacity: 0.35 !important; cursor: default; }
+.app-root.page-reader .reader-panel.is-active-pane,
+.app-root.page-reader .reader-split-pane.is-active-pane {
+  box-shadow: inset 0 0 0 1px var(--chrome-accent, #0f766e);
+}
