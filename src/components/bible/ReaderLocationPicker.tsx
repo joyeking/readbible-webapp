@@ -29,6 +29,7 @@ export function ReaderLocationPicker({
   const [selectedBook, setSelectedBook] = useState<BibleBook | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const backButtonRef = useRef<HTMLButtonElement | null>(null);
+  const activeBookRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -36,8 +37,12 @@ export function ReaderLocationPicker({
       setSelectedBook(null);
       window.setTimeout(() => {
         sheetRef.current?.focus?.();
-      }, 40);
+        // Land on the book currently being read instead of the top of Genesis.
+        activeBookRef.current?.scrollIntoView?.({ block: 'center' });
+      }, 60);
     }
+    // Only the open transition should reset the sheet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {
@@ -149,9 +154,11 @@ export function ReaderLocationPicker({
                       {sectionBooks.map(book => (
                         <button
                           key={book.value}
+                          ref={book.value === activeBook?.value ? activeBookRef : undefined}
                           type='button'
                           role='option'
-                          className='reader-location-picker__book'
+                          aria-current={book.value === activeBook?.value ? 'true' : undefined}
+                          className={`reader-location-picker__book ${book.value === activeBook?.value ? 'is-active' : ''}`}
                           onClick={() => handlePickBook(book)}
                         >
                           <span className='reader-location-picker__book-name'>{book.name}</span>

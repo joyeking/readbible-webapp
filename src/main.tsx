@@ -16,6 +16,10 @@ import './styles/plans.css';
 import './styles/new-designs.css';
 // Final on-top layer: global reading nav + reader-theme-aware split controls.
 import './styles/reading-nav.css';
+// Site-wide dropdown text colours (light/dark).
+import './styles/dropdown-colors.css';
+// Final phone-only layer: clean reader top chrome, scrollable tabs, no split.
+import './styles/reader-phone-top-fix.css';
 
 const rootElement = document.getElementById('root');
 const queryClient = new QueryClient();

@@ -1955,6 +1955,7 @@ export default function App() {
           themeMode={themeMode}
           onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
           onStartReading={() => openReaderAt(activeLocation)}
+          onReadVerse={location => openReaderAt(location)}
           onOpenPlans={() => handleSidebarAction('plans')}
           onDownload={handleDesktopDownload}
           onOpenPrayer={() => handleSidebarAction('prayerList')}

@@ -888,8 +888,9 @@ export function getDailyVerse(date = new Date()) {
 const DAILY_VERSE_CACHE_KEY = 'readbible.daily-verse.v1';
 
 /** Fetch the real verse of the day through the site's own API (no CORS issues). */
-export async function fetchDailyVerse() {
-  const response = await fetch('/api/daily-verse', { credentials: 'same-origin' });
+export async function fetchDailyVerse(dateKey) {
+  const query = dateKey ? '?date=' + encodeURIComponent(dateKey) : '';
+  const response = await fetch('/api/daily-verse' + query, { credentials: 'same-origin' });
   if (!response.ok) {
     throw new Error('Daily verse is unavailable right now.');
   }

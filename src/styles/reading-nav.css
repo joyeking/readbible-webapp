@@ -55,15 +55,233 @@
   min-width: 108px;
 }
 
-/* In split view the search results must stay inside the left half instead of
-   covering the partner pane's chapter controls and navigation. */
-.app-root.page-reader:has(.reader-layout.is-split) .reader-search-dropdown {
-  position: fixed !important;
-  top: 130px !important;
-  left: 12px !important;
-  right: auto !important;
-  width: min(380px, calc(50vw - 24px)) !important;
-  height: min(62dvh, 520px) !important;
-  z-index: 750 !important;
+/* Search results open directly beneath the search field, above the panes,
+   in both normal and split view. */
+.app-root.page-reader .reader-search { position: relative !important; }
+
+.app-root.page-reader .reader-search-dropdown {
+  position: absolute !important;
+  top: calc(100% + 8px) !important;
+  left: auto !important;
+  right: 0 !important;
+  width: min(430px, calc(100vw - 32px)) !important;
+  height: min(58dvh, 480px) !important;
+  z-index: 2000 !important;
 }
 
+
+/* ------------------------------------------- Whole-app refinements
+ * Small, system-level finishing touches drawn from the design reference:
+ * browser surfaces carry the palette, headings balance, motion respects
+ * the user's preference, and focus stays visible everywhere.
+ */
+::selection {
+  background: #22616d;
+  color: #faf7ee;
+}
+
+.app-root :focus-visible,
+.landing :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.landing-hero__title,
+.landing-section-head h2 {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-reveal,
+  .landing-reveal::before,
+  .landing-reveal::after {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* One dropdown language for the book/chapter/translation menus, theme menu,
+   search results, font select and split-view selects. */
+.app-root.page-reader .reader-custom-menu__panel,
+.app-root.page-reader .reader-theme-menu,
+.app-root.page-reader .reader-search-dropdown {
+  border: 1px solid var(--chrome-line) !important;
+  border-radius: 10px !important;
+  background: var(--chrome-panel) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22) !important;
+}
+
+.app-root.page-reader .reader-split-controls select,
+.app-root.page-reader .reader-font-select select {
+  border: 1px solid var(--chrome-line) !important;
+  border-radius: 8px !important;
+  background: var(--chrome-card) !important;
+  color: var(--chrome-text) !important;
+  font-family: inherit !important;
+}
+
+.app-root.page-reader .reader-custom-menu__list,
+.app-root.page-reader .reader-theme-list,
+.app-root.page-reader .reader-search-dropdown,
+.app-root.page-reader .reader-verse-list,
+.app-root.page-reader .reader-split-verse-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--chrome-accent) transparent;
+}
+
+.app-root.page-reader .reader-custom-menu__list::-webkit-scrollbar,
+.app-root.page-reader .reader-theme-list::-webkit-scrollbar,
+.app-root.page-reader .reader-search-dropdown::-webkit-scrollbar,
+.app-root.page-reader .reader-verse-list::-webkit-scrollbar,
+.app-root.page-reader .reader-split-verse-list::-webkit-scrollbar { width: 8px; }
+
+.app-root.page-reader .reader-custom-menu__list::-webkit-scrollbar-track,
+.app-root.page-reader .reader-theme-list::-webkit-scrollbar-track,
+.app-root.page-reader .reader-search-dropdown::-webkit-scrollbar-track,
+.app-root.page-reader .reader-verse-list::-webkit-scrollbar-track,
+.app-root.page-reader .reader-split-verse-list::-webkit-scrollbar-track { background: transparent; }
+
+.app-root.page-reader .reader-custom-menu__list::-webkit-scrollbar-thumb,
+.app-root.page-reader .reader-theme-list::-webkit-scrollbar-thumb,
+.app-root.page-reader .reader-search-dropdown::-webkit-scrollbar-thumb,
+.app-root.page-reader .reader-verse-list::-webkit-scrollbar-thumb,
+.app-root.page-reader .reader-split-verse-list::-webkit-scrollbar-thumb {
+  background: var(--chrome-accent);
+  border-radius: 999px;
+}
+
+
+/* Keep reader menus and search results above the chapter rail. */
+.app-root.page-reader .reader-top-chrome { z-index: 1000 !important; }
+.app-root.page-reader .reader-tabs-bar { z-index: 500 !important; }
+.app-root.page-reader .reader-search-dropdown {
+  z-index: 4000 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Daily verse hierarchy. */
+.landing-hero .landing-plate__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.landing-hero .landing-plate__caption strong {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.landing-hero .landing-plate__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.landing-plate__translation { display: inline-flex; align-items: center; }
+.landing-plate__translation select {
+  border: 0;
+  border-bottom: 1px solid var(--plate-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--plate-fg);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.landing-plate__translation option { color: #1f2320; background: #faf7ee; }
+
+.landing-plate__actions button {
+  font-weight: 500;
+  transition: background-color 0.16s ease, font-weight 0.16s ease;
+}
+.landing-plate__actions button:hover,
+.landing-plate__actions button.is-active {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--plate-fg) 12%, transparent) !important;
+}
+
+
+/* Search dropdown is portalled to document.body, outside the reader's
+   stacking contexts and overflow, so it always sits above the chapter rail. */
+body .reader-search-dropdown--portal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: auto;
+  max-height: min(58dvh, 480px);
+  padding: 10px;
+  border: 1px solid var(--chrome-line, #d8d0bd);
+  border-radius: 10px;
+  background: var(--chrome-panel, rgba(250, 247, 238, 0.96));
+  color: var(--chrome-text, #1f2320);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body .reader-search-dropdown--portal .reader-search-dropdown-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 8px 8px;
+  border-bottom: 1px solid var(--chrome-line, #d8d0bd);
+  color: var(--chrome-muted, #6b675d);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body .reader-search-dropdown--portal .reader-search-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--chrome-text, #1f2320);
+  text-align: left;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+body .reader-search-dropdown--portal .reader-search-suggestion:hover,
+body .reader-search-dropdown--portal .reader-search-suggestion:focus-visible {
+  background: var(--chrome-card-strong, #ebe5d6);
+}
+
+/* Reading box sits directly under the fixed reader toolbar. */
+.app-root.page-reader .reader-workspace { --reader-chrome-space: 28px !important; }
+.app-root.page-reader .reader-layout { padding-top: 28px !important; }
+
+/* The chapter rail must not shrink past its usable width. */
+.app-root.page-reader .reader-tabs-bar { min-width: 190px !important; }
+
+
+/* Keep rail tabs on one line even for long book names. */
+.app-root.page-reader .reader-tab-btn,
+.app-root.page-reader .reader-tab-add { flex-wrap: nowrap !important; }
+.app-root.page-reader .reader-tab-main span {
+  display: block;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

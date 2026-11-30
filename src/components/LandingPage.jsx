@@ -1,18 +1,23 @@
-﻿import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
   Bookmark,
+  ChevronLeft,
+  Copy,
   CalendarDays,
   Flame,
   Laptop,
   MonitorDown,
   NotebookPen,
   Search,
+  Share2,
   Sun,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
+import { VERSIONS, parseReference } from '../data/catalog.js';
+import { fetchDailyVerse, loadChapterResult } from '../data/scripture.js';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
 
 /**
@@ -87,6 +92,7 @@ export default function LandingPage({
   versionCount,
   downloadLinks,
   onStartReading,
+  onReadVerse,
   onOpenPlans,
   onDownload,
   onOpenPrayer,
@@ -106,6 +112,7 @@ export default function LandingPage({
       <main className='landing-main'>
         <LandingHero
           onStartReading={onStartReading}
+          onReadVerse={onReadVerse}
           versionCount={versionCount}
           dailyVerse={dailyVerse}
           downloadLinks={downloadLinks}
@@ -122,69 +129,217 @@ export default function LandingPage({
   );
 }
 
-function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, onDownload }) {
+function localDateKey(date) {
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+
+function shiftDateKey(dateKey, days) {
+  const parts = String(dateKey).split('-').map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+  return date.toISOString().slice(0, 10);
+}
+
+function verseTone(dateKey) {
+  if (!dateKey) return 'rangitoto';
+  const parts = dateKey.split('-').map(Number);
+  const day = Math.floor((Date.UTC(parts[0], parts[1] - 1, parts[2]) - Date.UTC(parts[0], 0, 0)) / 86400000);
+  return ['rangitoto', 'excellence', 'leafbrown'][day % 3];
+}
+
+function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, downloadLinks, onDownload }) {
+  const todayKey = useMemo(() => localDateKey(new Date()), []);
+  const [selectedDate, setSelectedDate] = useState('');
+  const [datedVerse, setDatedVerse] = useState(null);
+  const [verseLoading, setVerseLoading] = useState(false);
+  const [verseError, setVerseError] = useState('');
+  const [verseNotice, setVerseNotice] = useState('');
+  const [translation, setTranslation] = useState('niv');
+  const [translatedText, setTranslatedText] = useState('');
+
+  useEffect(() => {
+    if (!selectedDate) return undefined;
+    let active = true;
+    setVerseLoading(true);
+    setVerseError('');
+    fetchDailyVerse(selectedDate)
+      .then(verse => {
+        if (active) {
+          setDatedVerse(verse);
+          setVerseLoading(false);
+        }
+      })
+      .catch(error => {
+        if (active) {
+          setVerseError(error?.message || 'That verse could not be loaded.');
+          setVerseLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedDate]);
+
+  const verse = selectedDate ? datedVerse : dailyVerse;
+  const verseDateKey = selectedDate || verse?.dateKey || todayKey;
+  useEffect(() => {
+    if (!verse || translation === 'niv') {
+      setTranslatedText('');
+      return undefined;
+    }
+    const location = parseReference(verse.ref);
+    if (!location) {
+      setTranslatedText('');
+      return undefined;
+    }
+    let active = true;
+    loadChapterResult({ ...location, version: translation })
+      .then(result => {
+        if (!active) return;
+        const found = result.verses.find(item => item.verse === location.verse);
+        setTranslatedText(found?.content || '');
+      })
+      .catch(() => {
+        if (active) setTranslatedText('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [verse, translation]);
+
+
+  const tone = verseTone(verseDateKey);
+
+  function selectDate(dateKey) {
+    if (!dateKey) return;
+    setSelectedDate(dateKey === todayKey ? '' : dateKey);
+  }
+
+  function verseText() {
+    if (!verse) return '';
+    return verse.ref + ' — ' + (translatedText || verse.text) + ' (' + translation.toUpperCase() + ')';
+  }
+
+  async function handleCopy() {
+    if (!verse) return;
+    try {
+      await navigator.clipboard.writeText(verseText());
+      setVerseNotice('Verse copied.');
+    } catch (error) {
+      setVerseNotice('Copy is not available here.');
+    }
+  }
+
+  async function handleShare() {
+    if (!verse) return;
+    const text = verseText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Verse of the day — ' + verse.ref, text, url: verse.link || window.location.href });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    await handleCopy();
+  }
+
+  function handleReadChapter() {
+    if (!verse) return;
+    const location = parseReference(verse.ref);
+    if (location) onReadVerse?.(location);
+  }
+
   return (
     <section className='landing-hero'>
       <div className='landing-hero__copy'>
-        <p className='landing-eyebrow landing-reveal' style={{ '--reveal-delay': '0ms' }}>READ BIBLE</p>
-      <h1 className='landing-hero__title landing-reveal' style={{ '--reveal-delay': '90ms' }}>
-        Read. Reflect. Live.
-      </h1>
-      <p className='landing-hero__lede landing-reveal' style={{ '--reveal-delay': '180ms' }}>
-        A quiet place to read Scripture, understand the Word, and grow every day.
-      </p>
-      <div className='landing-hero__actions landing-reveal' style={{ '--reveal-delay': '270ms' }}>
-        <button type='button' className='landing-btn landing-btn--primary' onClick={onStartReading}>
-          Start Reading <ArrowRight size={16} aria-hidden='true' />
-        </button>
-      </div>
+        <h1 className='landing-hero__title landing-reveal' style={{ '--reveal-delay': '90ms' }}>
+          Read. Reflect. Live.
+        </h1>
+        <p className='landing-hero__lede landing-reveal' style={{ '--reveal-delay': '180ms' }}>
+          A quiet place to read Scripture, understand the Word, and grow every day.
+        </p>
+        <div className='landing-hero__actions landing-reveal' style={{ '--reveal-delay': '270ms' }}>
+          <button type='button' className='landing-btn landing-btn--primary' onClick={onStartReading}>
+            Start Reading <ArrowRight size={16} aria-hidden='true' />
+          </button>
+        </div>
 
-      {/* Desktop downloads sit directly under the primary action so the
-          install path is visible without leaving the hero. */}
-      <div className='landing-hero__downloads landing-reveal' style={{ '--reveal-delay': '330ms' }}>
-        <span className='landing-hero__downloads-label'>Download the app</span>
-        <div className='landing-hero__downloads-row'>
-          <button
-            type='button'
-            className='landing-btn landing-btn--outline landing-btn--download'
-            onClick={() => onDownload('windows')}
-            disabled={!downloadLinks.windows}
-            title={downloadLinks.windows ? 'Download for Windows' : undefined}
-          >
-            <MonitorDown size={16} aria-hidden='true' />
-            Windows
-          </button>
-          <button
-            type='button'
-            className='landing-btn landing-btn--outline landing-btn--download'
-            onClick={() => onDownload('mac')}
-            disabled={!downloadLinks.mac}
-            title={downloadLinks.mac ? 'Download for Mac' : 'Mac download coming soon'}
-          >
-            <Laptop size={16} aria-hidden='true' />
-            Mac
-          </button>
+        <div className='landing-hero__downloads landing-reveal' style={{ '--reveal-delay': '330ms' }}>
+          <span className='landing-hero__downloads-label'>Download the app</span>
+          <div className='landing-hero__downloads-row'>
+            <button
+              type='button'
+              className='landing-btn landing-btn--outline landing-btn--download'
+              onClick={() => onDownload('windows')}
+              disabled={!downloadLinks.windows}
+            >
+              <MonitorDown size={16} aria-hidden='true' />
+              Windows
+            </button>
+            <button
+              type='button'
+              className='landing-btn landing-btn--outline landing-btn--download'
+              onClick={() => onDownload('mac')}
+              disabled={!downloadLinks.mac}
+            >
+              <Laptop size={16} aria-hidden='true' />
+              Mac
+            </button>
+          </div>
         </div>
       </div>
 
-      </div>
-
-      {/* The real verse of the day is part of the hero itself, not a section
-          further down the page. Scripture, not stock imagery. */}
       <div className='landing-hero__verse'>
-        <figure className='landing-plate landing-reveal' style={{ '--reveal-delay': '450ms' }}>
-        <div className='landing-plate__frame'>
-          <p className='landing-plate__eyebrow'>Verse of the day</p>
+        <figure
+          className={'landing-plate landing-plate--' + tone + ' landing-reveal'}
+          style={{
+            '--reveal-delay': '390ms',
+          }}
+        >
+          <div className='landing-plate__frame'>
+            <p className='landing-plate__label'>Verse of the day</p>
           <p className='landing-plate__quote'>
-            {dailyVerse ? dailyVerse.text : 'Your word is a lamp for my feet and a light for my path.'}
+            {verseLoading ? 'Opening that day’s verse…' : verseError ? verseError : (translatedText || verse?.text || 'Your word is a lamp for my feet and a light for my path.')}
           </p>
-          <figcaption className='landing-plate__caption'>{dailyVerse ? dailyVerse.ref : 'Psalm 119:105'}</figcaption>
-        </div>
+          <figcaption className='landing-plate__caption'>
+            <strong>{verse ? verse.ref : 'Psalm 119:105'}</strong>
+            <span className='landing-plate__source'>
+              {verseDateKey === todayKey ? 'Today' : verseDateKey} · DailyVerses.net
+              <label className='landing-plate__translation'>
+                <select
+                  value={translation}
+                  aria-label='Daily verse translation'
+                  onChange={event => setTranslation(event.target.value)}
+                >
+                  {VERSIONS.filter(item => item.pinned).map(item => (
+                    <option key={item.value} value={item.value}>{item.label}</option>
+                  ))}
+                </select>
+              </label>
+            </span>
+          </figcaption>
+
+          <div className='landing-plate__actions'>
+            <button
+              type='button'
+              className={'landing-plate__prev' + (selectedDate ? ' is-active' : '')}
+              onClick={() => selectDate(shiftDateKey(verseDateKey, -1))}
+              title="Read yesterday's verse"
+              aria-label="Read yesterday's verse"
+            >
+              <ChevronLeft size={15} aria-hidden='true' />
+            </button>
+            <button type='button' onClick={handleReadChapter} disabled={!verse || verseLoading}>Read whole chapter</button>
+            <button type='button' onClick={handleCopy} disabled={!verse || verseLoading}>Copy</button>
+            <button type='button' onClick={handleShare} disabled={!verse || verseLoading}>Share</button>
+          </div>
+            <p className='landing-plate__notice' role='status'>{verseNotice}</p>
+          </div>
+        </figure>
         <p className='landing-plate__aside'>
-          {versionCount ? `${versionCount} translations included. ` : ''}
+          {versionCount ? versionCount + ' translations included. ' : ''}
           Read freely, online, without distraction.
         </p>
-        </figure>
       </div>
     </section>
   );

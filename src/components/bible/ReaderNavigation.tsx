@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { BibleBook, BibleVersion, ReaderTab, Verse } from '../../types/bible';
 import { Check, ChevronDown, Menu, Minus, MoreHorizontal, Palette, Plus, Search, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { PhoneLocationTrigger, ReaderLocationPicker } from './ReaderLocationPicker';
@@ -381,7 +382,9 @@ export function ReaderNavigation({
 }: ReaderNavigationProps) {
   const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [searchRect, setSearchRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [phoneVersionOpen, setPhoneVersionOpen] = useState(false);
   const themePickerRef = useRef<HTMLDivElement | null>(null);
   const searchWrapRef = useRef<HTMLLabelElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -390,6 +393,19 @@ export function ReaderNavigation({
   const activeVersion = versions.find(version => version.value === activeTab.version) || versions[0];
   const activeBook = books.find(book => book.value === activeTab.bookValue) || books[0];
   const activeTheme = readerThemes.find(theme => theme.id === readerTheme) || readerThemes[0];
+  const currentVersionValue = activeVersion?.value || activeTab.version;
+  // Active translation first, available ones next, unavailable ones last.
+  const phoneVersionOptions = useMemo(() => {
+    const rank = (option: { value: string; disabled: boolean }) => (option.value === currentVersionValue ? 0 : option.disabled ? 2 : 1);
+    return sortVersionsForMenu(versions)
+      .map(version => ({
+        value: version.value,
+        label: version.name,
+        hint: getVersionHint(version),
+        disabled: !isVersionAvailable(version),
+      }))
+      .sort((a, b) => rank(a) - rank(b));
+  }, [versions, currentVersionValue]);
   const decreaseFontSize = () => onFontSize(Math.max(15, Number(fontSize || 19) - 2));
   const increaseFontSize = () => onFontSize(Math.min(30, Number(fontSize || 19) + 2));
   const searchQuery = searchValue.trim().toLowerCase();
@@ -446,6 +462,31 @@ export function ReaderNavigation({
   }, [searchFocused]);
 
   useEffect(() => {
+    if (!searchFocused || !searchQuery) {
+      setSearchRect(null);
+      return undefined;
+    }
+    function update() {
+      const node = searchWrapRef.current;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      const width = Math.min(430, window.innerWidth - 24);
+      setSearchRect({
+        top: rect.bottom + 8,
+        left: Math.max(12, rect.right - width),
+        width,
+      });
+    }
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [searchFocused, searchQuery]);
+
+  useEffect(() => {
     if (!themePickerOpen) {
       return undefined;
     }
@@ -499,6 +540,26 @@ export function ReaderNavigation({
         chapter={activeTab.chapter}
         onClick={() => setLocationPickerOpen(true)}
       />
+
+      {/* Phone: translation lives in the nav bar, beside the book/chapter pill. */}
+      <div className='reader-phone-version'>
+        <SelectMenu
+          id='version'
+          label='Translation'
+          className='reader-phone-version-select'
+          open={phoneVersionOpen}
+          options={phoneVersionOptions}
+          activeValue={currentVersionValue}
+          renderValue={() => (
+            <span className='reader-version-abbr' aria-hidden='true'>
+              {(activeVersion?.value || activeTab.version).toUpperCase()}
+            </span>
+          )}
+          onToggle={() => setPhoneVersionOpen(open => !open)}
+          onClose={() => setPhoneVersionOpen(false)}
+          onSelect={value => onUpdateLocation({ version: value, verse: 1 })}
+        />
+      </div>
 
       <div className='reader-toolbar__group reader-nav-tools'>
         <button
@@ -641,8 +702,21 @@ export function ReaderNavigation({
             onFocus={() => setSearchFocused(true)}
             onChange={event => handleSearchChange(event.target.value)}
           />
-          {searchFocused && searchQuery ? (
-            <div className='reader-search-dropdown' role='listbox' aria-label='Reader search suggestions'>
+          {searchFocused && searchQuery && searchRect ? createPortal((
+            <div
+              className='reader-search-dropdown reader-search-dropdown--portal'
+              role='listbox'
+              aria-label='Reader search suggestions'
+              style={{
+                position: 'fixed',
+                top: searchRect.top,
+                left: searchRect.left,
+                width: searchRect.width,
+                zIndex: 9999,
+                borderRadius: 10,
+                boxShadow: '0 20px 48px rgba(0, 0, 0, 0.32)',
+              }}
+            >
               <div className='reader-search-dropdown-header'>
                 <strong>Search Bible</strong>
                 <span>
@@ -716,7 +790,7 @@ export function ReaderNavigation({
                 </button>
               ))}
             </div>
-          ) : null}
+          ), document.body) : null}
         </label>
       </div>
 
