@@ -130,8 +130,7 @@ export const DAILY_VERSE_ROTATION = [
   { ref: "Psalm 91:1", text: "Whoever dwells in the shelter of the Most High will rest in the shadow of the Almighty." },
   { ref: "Psalm 118:24", text: "The LORD has done it this very day; let us rejoice today and be glad." },
   { ref: "Psalm 119:105", text: "Your word is a lamp for my feet, a light on my path." },
-  { ref: "Proverbs 3:5", text: "Trust in the LORD with all your heart and lean not on your own understanding;" },
-  { ref: "Proverbs 3:6", text: "in all your ways submit to him, and he will make your paths straight." },
+  { ref: "Proverbs 3:5-6", text: "Trust in the LORD with all your heart and lean not on your own understanding; in all your ways submit to him, and he will make your paths straight." },
   { ref: "Proverbs 18:10", text: "The name of the LORD is a fortified tower; the righteous run to it and are safe." },
   { ref: "Ecclesiastes 3:1", text: "There is a time for everything, and a season for every activity under the heavens:" },
   { ref: "Isaiah 40:31", text: "but those who hope in the LORD will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint." },
@@ -877,11 +876,56 @@ export async function searchBible(versionValue, query, limit = 40) {
   return searchLocalBible(versionValue, query, limit);
 }
 
+// Offline fallback only: a complete, stand-alone verse per calendar day.
+// The live verse of the day comes from fetchDailyVerse() below.
 export function getDailyVerse(date = new Date()) {
-  const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-  let hash = 0;
-  for (let index = 0; index < key.length; index += 1) {
-    hash = (hash * 33 + key.charCodeAt(index)) >>> 0;
+  const start = Date.UTC(date.getFullYear(), 0, 0);
+  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayOfYear = Math.floor((today - start) / 86400000);
+  return DAILY_VERSE_ROTATION[dayOfYear % DAILY_VERSE_ROTATION.length];
+}
+
+const DAILY_VERSE_CACHE_KEY = 'readbible.daily-verse.v1';
+
+/** Fetch the real verse of the day through the site's own API (no CORS issues). */
+export async function fetchDailyVerse() {
+  const response = await fetch('/api/daily-verse', { credentials: 'same-origin' });
+  if (!response.ok) {
+    throw new Error('Daily verse is unavailable right now.');
   }
-  return DAILY_VERSE_ROTATION[hash % DAILY_VERSE_ROTATION.length];
+  const data = await response.json();
+  if (!data || !data.ref || !data.text) {
+    throw new Error('The daily verse response was incomplete.');
+  }
+  return {
+    ref: String(data.ref),
+    text: String(data.text),
+    dateKey: data.dateKey || '',
+    source: data.source || 'DailyVerses.net',
+    link: data.link || '',
+  };
+}
+
+/** Last successfully fetched verse, shown immediately while the feed loads. */
+export function getCachedDailyVerse(dateKey) {
+  if (typeof window === 'undefined' || !window.localStorage || !dateKey) return null;
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(DAILY_VERSE_CACHE_KEY) || 'null');
+    if (parsed && parsed.dateKey === dateKey && parsed.ref && parsed.text) return parsed;
+  } catch (error) {
+    // A bad cache entry is simply ignored.
+  }
+  return null;
+}
+
+export function saveDailyVerseCache(dateKey, verse) {
+  if (typeof window === 'undefined' || !window.localStorage || !dateKey || !verse) return;
+  try {
+    window.localStorage.setItem(
+      DAILY_VERSE_CACHE_KEY,
+      JSON.stringify({ dateKey, ref: verse.ref, text: verse.text, source: verse.source }),
+    );
+  } catch (error) {
+    // Storage can be full or disabled; the verse still displays this session.
+  }
 }

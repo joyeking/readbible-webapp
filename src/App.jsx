@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogIn, LogOut, Menu, Moon, RefreshCw, Settings, Sun, UserPlus, UserRound } from 'lucide-react';
 import Sidebar from './components/Sidebar.jsx';
 import SiteNav from './components/SiteNav.jsx';
-import GlobalReadingNav from './components/GlobalReadingNav.jsx';
 import Reader from './components/Reader.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import LibraryPage from './components/LibraryPage.jsx';
@@ -31,7 +30,15 @@ import {
   VERSIONS,
   parseReference,
 } from './data/catalog.js';
-import { getDailyVerse, loadChapterResult, prefetchChapterResult, searchBible } from './data/scripture.js';
+import {
+  fetchDailyVerse,
+  getCachedDailyVerse,
+  getDailyVerse,
+  loadChapterResult,
+  prefetchChapterResult,
+  saveDailyVerseCache,
+  searchBible,
+} from './data/scripture.js';
 import { LIBRARY_CATALOG } from './data/libraryCatalog.js';
 import { BLUEPRINT_SECTIONS } from './data/blueprint.js';
 import { appPaths } from './routes/paths';
@@ -392,7 +399,24 @@ export default function App() {
     const now = new Date();
     return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
   }, []);
-  const dailyVerse = useMemo(() => getDailyVerse(new Date(todayKey)), [todayKey]);
+  const [dailyVerse, setDailyVerse] = useState(
+    () => getCachedDailyVerse(todayKey) || getDailyVerse(new Date(todayKey)),
+  );
+  useEffect(() => {
+    let active = true;
+    fetchDailyVerse()
+      .then(verse => {
+        if (!active) return;
+        setDailyVerse(verse);
+        saveDailyVerseCache(todayKey, verse);
+      })
+      .catch(() => {
+        // Keep the offline verse when the daily feed is unreachable.
+      });
+    return () => {
+      active = false;
+    };
+  }, [todayKey]);
   const dateLabel = useMemo(() => getTodayLabel(), []);
   const activeReaderTheme = useMemo(
     () => READER_THEME_OPTIONS.find(theme => theme.id === readerTheme) || READER_THEME_OPTIONS[0],
@@ -1121,12 +1145,6 @@ export default function App() {
       return;
     }
     updateActiveTab(normalized);
-  }
-
-  // The global reading nav uses the same entry point as the hero CTA, so a
-  // chosen book/chapter always becomes the active reader location.
-  function handleReadChapter(location) {
-    openReaderAt({ ...location, version: location.version || activeLocation.version });
   }
 
   // Apply a reading position pulled from the cloud without navigating away
@@ -1917,6 +1935,19 @@ export default function App() {
   if (activePage === 'landing') {
     return (
       <div className={`app-root theme-${themeMode} page-landing`}>
+        <SiteNav
+          themeMode={themeMode}
+          onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
+          onOpenSignIn={() => {
+            setProfileMode('login');
+            setActivePage('auth');
+            setActiveSidebarPanel('');
+            navigate(appPaths.auth);
+          }}
+          onNavigate={id => handleSidebarAction(id)}
+          accountLabel={profileUser ? getAccountDisplayName(profileUser) : 'Sign In'}
+          activePanel={activeSidebarPanel}
+        />
         <LandingPage
           dailyVerse={dailyVerse}
           versionCount={VERSIONS.filter(isVersionAvailable).length}
@@ -1924,8 +1955,6 @@ export default function App() {
           themeMode={themeMode}
           onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
           onStartReading={() => openReaderAt(activeLocation)}
-          readingLocation={activeLocation}
-          onReadChapter={handleReadChapter}
           onOpenPlans={() => handleSidebarAction('plans')}
           onDownload={handleDesktopDownload}
           onOpenPrayer={() => handleSidebarAction('prayerList')}
@@ -2090,10 +2119,6 @@ export default function App() {
         accountLabel='Account'
         activePanel={activeSidebarPanel}
       />
-
-      {activePage !== 'reader' ? (
-        <GlobalReadingNav location={activeLocation} onOpen={handleReadChapter} />
-      ) : null}
 
       <div className='app-shell'>
         <Sidebar

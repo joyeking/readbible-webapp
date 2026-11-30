@@ -381,13 +381,17 @@ export default function Reader({
       if (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target?.isContentEditable) {
         return;
       }
-      if (event.key === 'ArrowLeft') {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
-        handlePrevNext(-1);
-      }
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        handlePrevNext(1);
+        const delta = event.key === 'ArrowLeft' ? -1 : 1;
+        // In split view the last-focused pane owns the arrow keys; Alt always
+        // drives the partner pane so it can be navigated without a mouse.
+        const drivePartner = event.altKey || (splitView && activeSplitPane === 'partner');
+        if (drivePartner && splitView && partnerLocationResolved) {
+          handlePartnerChapter(delta);
+        } else {
+          handlePrevNext(delta);
+        }
       }
     }
 
@@ -987,6 +991,8 @@ export default function Reader({
       <div className={`reader-layout ${splitView && partnerTab ? 'is-split' : ''}`}>
         <div
           className={`reader-panel ${splitView && activeSplitPane === 'main' ? 'is-active-pane' : ''}`}
+          tabIndex={splitView ? 0 : undefined}
+          onFocus={() => splitView && setActiveSplitPane('main')}
           onPointerDown={() => splitView && setActiveSplitPane('main')}
         >
           {splitView && partnerTab ? (
@@ -1314,6 +1320,8 @@ export default function Reader({
           <div
             className={`reader-split-pane ${activeSplitPane === 'partner' ? 'is-active-pane' : ''}`}
             aria-label='Split view partner pane'
+            tabIndex={0}
+            onFocus={() => setActiveSplitPane('partner')}
             onPointerDown={() => setActiveSplitPane('partner')}
           >
             <div className='reader-split-side-nav' aria-label='Partner pane navigation'>

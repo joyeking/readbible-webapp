@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -6,17 +6,13 @@ import {
   CalendarDays,
   Flame,
   Laptop,
-  Menu,
   MonitorDown,
-  Moon,
   NotebookPen,
   Search,
   Sun,
-  X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
-import GlobalReadingNav from './GlobalReadingNav.jsx';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
 
 /**
@@ -90,20 +86,14 @@ export default function LandingPage({
   dailyVerse,
   versionCount,
   downloadLinks,
-  themeMode,
-  onToggleTheme,
   onStartReading,
   onOpenPlans,
   onDownload,
   onOpenPrayer,
   onOpenSignIn,
-  readingLocation,
-  onReadChapter,
   isSignedIn,
   accountName,
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   // The landing page is a standalone surface, so start at the top on mount.
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -113,17 +103,6 @@ export default function LandingPage({
 
   return (
     <div className='landing' id='landing-top'>
-      <LandingNav
-        menuOpen={menuOpen}
-        setMenuOpen={setMenuOpen}
-        themeMode={themeMode}
-        onToggleTheme={onToggleTheme}
-        onOpenSignIn={onOpenSignIn}
-        accountLabel={accountLabel}
-      />
-
-      <GlobalReadingNav location={readingLocation} onOpen={onReadChapter} />
-
       <main className='landing-main'>
         <LandingHero
           onStartReading={onStartReading}
@@ -143,77 +122,11 @@ export default function LandingPage({
   );
 }
 
-function Brand() {
-  return (
-    <div className='landing-brand'>
-      <img className='landing-brand__logo' src={readBibleLogo} alt='' />
-      <span className='landing-brand__text'>
-        <strong>READ BIBLE</strong>
-        <small>{BRAND_LINE}</small>
-      </span>
-    </div>
-  );
-}
-
-function LandingNav({ menuOpen, setMenuOpen, themeMode, onToggleTheme, onOpenSignIn, accountLabel }) {
-  return (
-    <header className='landing-nav'>
-      <div className='landing-nav__inner'>
-        <Brand />
-
-        <nav className='landing-nav__links' aria-label='Primary'>
-          {NAV_LINKS.map(link => (
-            <Link key={link.id} to={link.to} className='landing-nav__link' onClick={() => setMenuOpen(false)}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className='landing-nav__actions'>
-          <button
-            type='button'
-            className='landing-icon-btn'
-            onClick={onToggleTheme}
-            aria-label={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={themeMode === 'dark' ? 'Light mode' : 'Dark mode'}
-          >
-            {themeMode === 'dark' ? <Sun size={18} aria-hidden='true' /> : <Moon size={18} aria-hidden='true' />}
-          </button>
-          <button type='button' className='landing-btn landing-btn--ghost' onClick={onOpenSignIn}>
-            {accountLabel}
-          </button>
-          <button
-            type='button'
-            className='landing-icon-btn landing-nav__toggle'
-            onClick={() => setMenuOpen(open => !open)}
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <X size={20} aria-hidden='true' /> : <Menu size={20} aria-hidden='true' />}
-          </button>
-        </div>
-      </div>
-
-      {menuOpen ? (
-        <div className='landing-nav__sheet'>
-          {NAV_LINKS.map(link => (
-            <Link key={link.id} to={link.to} onClick={() => setMenuOpen(false)}>
-              {link.label}
-            </Link>
-          ))}
-          <button type='button' onClick={onOpenSignIn}>
-            {accountLabel}
-          </button>
-        </div>
-      ) : null}
-    </header>
-  );
-}
-
 function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, onDownload }) {
   return (
     <section className='landing-hero'>
-      <p className='landing-eyebrow landing-reveal' style={{ '--reveal-delay': '0ms' }}>READ BIBLE</p>
+      <div className='landing-hero__copy'>
+        <p className='landing-eyebrow landing-reveal' style={{ '--reveal-delay': '0ms' }}>READ BIBLE</p>
       <h1 className='landing-hero__title landing-reveal' style={{ '--reveal-delay': '90ms' }}>
         Read. Reflect. Live.
       </h1>
@@ -254,11 +167,12 @@ function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, 
         </div>
       </div>
 
-      <p className='landing-hero__ref landing-reveal' style={{ '--reveal-delay': '390ms' }}>John 1:1-5</p>
+      </div>
 
-      {/* Daily verse, given a filled plate so it reads as the focal point of
-          the hero instead of an inset card. Scripture, not stock imagery. */}
-      <figure className='landing-plate landing-reveal' style={{ '--reveal-delay': '450ms' }}>
+      {/* The real verse of the day is part of the hero itself, not a section
+          further down the page. Scripture, not stock imagery. */}
+      <div className='landing-hero__verse'>
+        <figure className='landing-plate landing-reveal' style={{ '--reveal-delay': '450ms' }}>
         <div className='landing-plate__frame'>
           <p className='landing-plate__eyebrow'>Verse of the day</p>
           <p className='landing-plate__quote'>
@@ -270,7 +184,8 @@ function LandingHero({ onStartReading, versionCount, dailyVerse, downloadLinks, 
           {versionCount ? `${versionCount} translations included. ` : ''}
           Read freely, online, without distraction.
         </p>
-      </figure>
+        </figure>
+      </div>
     </section>
   );
 }

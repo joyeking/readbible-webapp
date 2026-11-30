@@ -992,3 +992,67 @@
   color: inherit;
 }
 
+
+/* ------------------------------------------------ Hero: verse beside the copy
+ * The verse of the day is now a first-class part of the hero on desktop.
+ * On smaller screens it stacks beneath the headline and calls to action.
+ */
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 84px);
+  text-align: left;
+  padding: 76px 0 84px;
+}
+
+.landing-hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.landing-hero__copy .landing-hero__lede { margin-left: 0; }
+
+.landing-hero__copy .landing-hero__actions,
+.landing-hero__copy .landing-hero__downloads { align-items: flex-start; }
+
+.landing-hero__copy .landing-hero__downloads-row { justify-content: flex-start; }
+
+.landing-hero__verse { min-width: 0; }
+
+.landing-hero .landing-plate {
+  width: 100%;
+  margin: 0;
+}
+
+.landing-hero .landing-plate__frame {
+  padding: clamp(28px, 3vw, 44px);
+}
+
+.landing-hero .landing-plate__quote {
+  font-size: clamp(20px, 2.1vw, 29px);
+}
+
+@media (max-width: 900px) {
+  .landing-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    text-align: center;
+    padding: 64px 0 72px;
+  }
+
+  .landing-hero__copy { align-items: center; }
+  .landing-hero__copy .landing-hero__lede { margin-left: auto; margin-right: auto; }
+  .landing-hero__copy .landing-hero__actions,
+  .landing-hero__copy .landing-hero__downloads { align-items: center; }
+  .landing-hero__copy .landing-hero__downloads-row { justify-content: center; }
+  .landing-hero .landing-plate { width: min(100%, 620px); margin: 0 auto; }
+}
+
+
+@media (min-width: 901px) and (max-width: 1200px) {
+  .landing-hero__title { font-size: clamp(40px, 5vw, 58px); }
+}
+
