@@ -1,0 +1,687 @@
+/* ==================================================================
+   Phone reader top chrome — final layer.
+
+   This file is imported last in main.tsx. Everything in here is scoped
+   to phones (<= 720px), so tablets and desktop keep the existing design.
+   It replaces the stacked / overlapping reader chrome with two tidy rows:
+
+     1. site nav (fixed, 52px)
+     2. tabs strip  -- horizontally scrollable, no split controls
+     3. reader toolbar -- book / chapter / search, one aligned row
+     4. reading card
+
+   Heavy !important use is intentional: app.css and new-designs.css
+   contain many phone overrides that would otherwise win by source order.
+   ================================================================== */
+
+/* Phone-only nav control: never rendered outside the phone layout. */
+.reader-phone-version { display: none; }
+
+@media (max-width: 720px) {
+  :root {
+    --phone-reader-nav-height: 52px;
+    --phone-reader-tabs-height: 44px;
+    --phone-reader-tools-height: 48px;
+    --phone-reader-chrome-height: calc(
+      var(--phone-reader-nav-height) +
+      var(--phone-reader-tabs-height) +
+      var(--phone-reader-tools-height) +
+      1px
+    );
+  }
+
+  /* --- The chrome shell: one fixed stack directly under the site nav --- */
+  .app-root.page-reader .reader-top-chrome {
+    position: fixed !important;
+    top: calc(var(--phone-reader-nav-height) + env(safe-area-inset-top)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--chrome-line) !important;
+    border-radius: 0 !important;
+    background: var(--chrome-bg) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    will-change: auto !important;
+    z-index: 480 !important;
+  }
+
+  .app-root.page-reader .reader-top-chrome .reader-top-strip {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: var(--phone-reader-tabs-height) !important;
+    min-height: var(--phone-reader-tabs-height) !important;
+    max-height: var(--phone-reader-tabs-height) !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+
+  /* --- Tabs: a single horizontal scroll strip ----------------------- */
+  .app-root.page-reader .reader-tabs-bar {
+    position: static !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    height: var(--phone-reader-tabs-height) !important;
+    min-height: var(--phone-reader-tabs-height) !important;
+    max-height: var(--phone-reader-tabs-height) !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--chrome-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+  }
+
+  .app-root.page-reader .reader-tabs-nav {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 2px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .app-root.page-reader .reader-tabs-nav-btn {
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--chrome-text) !important;
+  }
+
+  .app-root.page-reader .reader-tabs-list {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  .app-root.page-reader .reader-tabs-list::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  .app-root.page-reader .reader-tab-btn,
+  .app-root.page-reader .reader-tab-add {
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+  }
+  .app-root.page-reader .reader-tab-main {
+    display: inline-block !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    white-space: nowrap !important;
+  }
+  .app-root.page-reader .reader-tab-book,
+  .app-root.page-reader .reader-tab-close {
+    flex: 0 0 auto !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .app-root.page-reader .reader-rail-resizer { display: none !important; }
+
+  /* --- Split view does not exist on phone --------------------------- */
+  .app-root.page-reader .reader-split-toggle,
+  .app-root.page-reader .reader-phone-split-btn {
+    display: none !important;
+  }
+  .app-root.page-reader .reader-layout.is-split {
+    display: block !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    gap: 0 !important;
+    background: transparent !important;
+  }
+  .app-root.page-reader .reader-layout.is-split > .reader-split-pane,
+  .app-root.page-reader .reader-layout.is-split .reader-split-side-nav {
+    display: none !important;
+  }
+  .app-root.page-reader .reader-layout.is-split > .reader-panel {
+    width: 100% !important;
+    border: 0 !important;
+  }
+
+  /* --- Reader nav bar (second screenshot): [Book 4 ▾] [🔍] [...] ------- */
+  .app-root.page-reader .reader-toolbar {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: var(--phone-reader-tools-height) !important;
+    min-height: var(--phone-reader-tools-height) !important;
+    max-height: var(--phone-reader-tools-height) !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid var(--chrome-line) !important;
+    border-radius: 0 !important;
+    background: var(--chrome-panel) !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  /* Drop every old-design control: the extra book/chapter/version selects,
+     the old hamburger, font tools, theme picker and read-aloud button. */
+  .app-root.page-reader .reader-location-group,
+  .app-root.page-reader .reader-mobile-menu,
+  .app-root.page-reader .reader-font-tools,
+  .app-root.page-reader .reader-theme-picker,
+  .app-root.page-reader .reader-audio-btn,
+  .app-root.page-reader .reader-clean-btn {
+    display: none !important;
+  }
+
+  .app-root.page-reader .reader-nav-tools {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  /* Book + chapter pill: opens the working bottom-sheet picker. */
+  .app-root.page-reader .reader-phone-location {
+    display: inline-flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 14px !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+  .app-root.page-reader .reader-phone-location__name {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+  }
+  .app-root.page-reader .reader-phone-location svg {
+    flex: 0 0 auto !important;
+    color: var(--chrome-muted, var(--chrome-text)) !important;
+  }
+
+  /* Search: icon button that expands into a full search bar when tapped. */
+  .app-root.page-reader .reader-search {
+    display: inline-flex !important;
+    flex: 0 0 44px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 14px !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+  .app-root.page-reader .reader-search > span,
+  .app-root.page-reader .reader-search input {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  .app-root.page-reader .reader-search svg {
+    flex: 0 0 auto !important;
+    color: var(--chrome-text) !important;
+  }
+  .app-root.page-reader .reader-search:focus-within {
+    position: fixed !important;
+    top: calc(var(--phone-reader-chrome-height) + env(safe-area-inset-top) + 8px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    gap: 8px !important;
+    justify-content: flex-start !important;
+    padding: 0 12px !important;
+    z-index: 820 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3) !important;
+  }
+  .app-root.page-reader .reader-search:focus-within > span { display: none !important; }
+  .app-root.page-reader .reader-search:focus-within input {
+    position: static !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    background: transparent !important;
+    border: 0 !important;
+    outline: 0 !important;
+    color: var(--chrome-text) !important;
+  }
+  .app-root.page-reader .reader-search-dropdown,
+  .app-root.page-reader .reader-search:focus-within .reader-search-dropdown {
+    position: fixed !important;
+    top: calc(var(--phone-reader-chrome-height) + env(safe-area-inset-top) + 64px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: min(52dvh, 420px) !important;
+    z-index: 821 !important;
+  }
+
+  /* Translation moved out of the book sheet into the nav bar. */
+  .app-root.page-reader .reader-phone-version {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .app-root.page-reader .reader-phone-version .reader-custom-menu__trigger {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: 58px !important;
+    min-width: 58px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 8px !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 14px !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+  }
+  .app-root.page-reader .reader-phone-version .reader-custom-menu__label {
+    display: none !important;
+  }
+  .app-root.page-reader .reader-phone-version .reader-version-abbr {
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+  }
+  .app-root.page-reader .reader-phone-version .reader-custom-menu__panel {
+    position: fixed !important;
+    top: calc(var(--phone-reader-chrome-height) + env(safe-area-inset-top) + 6px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: min(70dvh, 560px) !important;
+    z-index: 830 !important;
+    border-radius: 18px !important;
+    background: var(--chrome-panel) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28) !important;
+  }
+  .reader-location-picker__translations { display: none !important; }
+
+  /* ... More: old phone-web-app dropdown, anchored under the button. */
+  .app-root.page-reader .reader-mobile-top-more-btn {
+    display: inline-flex !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 14px !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: none !important;
+  }
+  .app-root.page-reader .reader-mobile-more-panel {
+    position: fixed !important;
+    top: calc(var(--phone-reader-chrome-height) + env(safe-area-inset-top) + 6px) !important;
+    right: 12px !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: min(340px, calc(100vw - 24px)) !important;
+    max-width: none !important;
+    max-height: min(70dvh, 560px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    transform: none !important;
+    z-index: 850 !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 18px !important;
+    background: var(--chrome-panel) !important;
+    color: var(--chrome-text) !important;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28) !important;
+  }
+
+  /* --- Reading card starts below both chrome rows ------------------- */
+  .app-root.page-reader .reader-workspace { padding: 0 !important; }
+  .app-root.page-reader .reader-layout {
+    position: fixed !important;
+    top: calc(var(--phone-reader-chrome-height) + env(safe-area-inset-top)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    margin-top: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .app-root.page-reader .reader-panel {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 20px 20px 0 0 !important;
+    background: var(--reader-bg) !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+  }
+
+  /* When the main nav hides on scroll, close the gap it left behind. */
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-top-chrome {
+    top: 0 !important;
+  }
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-layout {
+    top: calc(
+      var(--phone-reader-tabs-height) +
+      var(--phone-reader-tools-height)
+    ) !important;
+  }
+  /* No boxes: just text + icons, centred and aligned on both rows. */
+  .app-root.page-reader .reader-top-chrome {
+    background: transparent !important;
+    border-bottom: 0 !important;
+  }
+  .app-root.page-reader .reader-top-chrome .reader-toolbar {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 12px !important;
+  }
+  .app-root.page-reader .reader-tabs-bar {
+    border-bottom: 0 !important;
+    background: transparent !important;
+  }
+  .app-root.page-reader .reader-tab-btn,
+  .app-root.page-reader .reader-tab-add {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 8px !important;
+  }
+  .app-root.page-reader .reader-tab-btn.active {
+    text-decoration: underline !important;
+    text-underline-offset: 4px !important;
+  }
+  .app-root.page-reader .reader-phone-location,
+  .app-root.page-reader .reader-phone-version .reader-custom-menu__trigger,
+  .app-root.page-reader .reader-search,
+  .app-root.page-reader .reader-mobile-top-more-btn {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .app-root.page-reader .reader-phone-location {
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 !important;
+  }
+  .app-root.page-reader .reader-phone-location__name {
+    flex: 0 1 auto !important;
+  }
+  .app-root.page-reader .reader-phone-version .reader-custom-menu__trigger {
+    padding: 0 4px !important;
+  }
+
+  /* The main nav's hamburger dropdown must sit above all reader overlays. */
+  .app-root.page-reader .site-nav,
+  .app-root.page-reader .landing-nav { z-index: 1000 !important; }
+  .app-root.page-reader .site-nav__sheet,
+  .app-root.page-reader .landing-nav__sheet { z-index: 1001 !important; }
+
+  /* Remove every remaining divider/box on phone. */
+  .app-root.page-reader .site-nav,
+  .app-root.page-reader .landing-nav {
+    border-bottom: 0 !important;
+  }
+  .app-root.page-reader .reader-phone-version .reader-select.reader-custom-menu,
+  .app-root.page-reader .reader-phone-version .reader-custom-menu__trigger {
+    background: transparent !important;
+  }
+  .app-root.page-reader .reader-search,
+  .app-root.page-reader.theme-light .reader-search,
+  .app-root.page-reader.theme-dark .reader-search {
+    background: transparent !important;
+  }
+  /* The nav already has a book/chapter picker: drop the per-tab book menu. */
+  .app-root.page-reader .reader-tab-book { display: none !important; }
+
+  /* Divider between the tabs row and the nav row. */
+  .app-root.page-reader .reader-tabs-bar {
+    border-bottom: 1px solid var(--chrome-line) !important;
+  }
+
+  /* Vertical dividers between the buttons in both rows. */
+  .app-root.page-reader .reader-tabs-nav > *:not(:last-child),
+  .app-root.page-reader .reader-tabs-list > *:not(:last-child),
+  .app-root.page-reader .reader-toolbar > *:not(:last-child),
+  .app-root.page-reader .reader-nav-tools > *:not(:last-child) {
+    border-right: 1px solid var(--chrome-line) !important;
+    padding-right: 8px !important;
+  }
+
+  /* Book/chapter sheet starts below the main nav instead of behind it. */
+  .reader-location-picker__sheet {
+    margin-top: calc(46px + env(safe-area-inset-top)) !important;
+    height: calc(100dvh - 46px - env(safe-area-inset-top) - max(10px, env(safe-area-inset-bottom))) !important;
+  }
+
+  /* Dropdown text: dark ink in light mode, light ink in dark mode. */
+  body.theme-light .reader-location-picker__sheet,
+  body.theme-light .reader-location-picker__heading strong,
+  body.theme-light .reader-location-picker__book-name,
+  body.theme-light .reader-location-picker__book-count,
+  body.theme-light .reader-location-picker__chapter,
+  body.theme-light .reader-location-picker__version-chip,
+  body.theme-light .reader-location-picker__translations-label,
+  body.theme-light .reader-location-picker__chapter-head,
+  body.theme-light .reader-location-picker__chapter-count,
+  body.theme-light .reader-location-picker__section-label,
+  .app-root.page-reader.theme-light .reader-custom-menu__panel,
+  .app-root.page-reader.theme-light .reader-custom-menu__option,
+  .app-root.page-reader.theme-light .reader-custom-menu__panel-title,
+  .app-root.page-reader.theme-light .reader-mobile-more-panel,
+  .app-root.page-reader.theme-light .reader-mobile-more-label,
+  .app-root.page-reader.theme-light .reader-search-dropdown,
+  .app-root.page-reader.theme-light .reader-search-suggestion strong {
+    color: #1f2320 !important;
+  }
+  body.theme-dark .reader-location-picker__sheet,
+  body.theme-dark .reader-location-picker__heading strong,
+  body.theme-dark .reader-location-picker__book-name,
+  body.theme-dark .reader-location-picker__book-count,
+  body.theme-dark .reader-location-picker__chapter,
+  body.theme-dark .reader-location-picker__version-chip,
+  body.theme-dark .reader-location-picker__translations-label,
+  body.theme-dark .reader-location-picker__chapter-head,
+  body.theme-dark .reader-location-picker__chapter-count,
+  body.theme-dark .reader-location-picker__section-label,
+  .app-root.page-reader.theme-dark .reader-custom-menu__panel,
+  .app-root.page-reader.theme-dark .reader-custom-menu__option,
+  .app-root.page-reader.theme-dark .reader-custom-menu__panel-title,
+  .app-root.page-reader.theme-dark .reader-mobile-more-panel,
+  .app-root.page-reader.theme-dark .reader-mobile-more-label,
+  .app-root.page-reader.theme-dark .reader-search-dropdown,
+  .app-root.page-reader.theme-dark .reader-search-suggestion strong {
+    color: #f3ece3 !important;
+  }
+  body.theme-light .reader-location-picker__version-chip:disabled,
+  body.theme-light .reader-location-picker__book-count,
+  .app-root.page-reader.theme-light .reader-custom-menu__option:disabled {
+    color: rgba(31, 35, 32, 0.5) !important;
+  }
+  body.theme-dark .reader-location-picker__version-chip:disabled,
+  body.theme-dark .reader-location-picker__book-count,
+  .app-root.page-reader.theme-dark .reader-custom-menu__option:disabled {
+    color: rgba(243, 236, 227, 0.5) !important;
+  }
+
+  /* Reader palette: use the same values as desktop for every theme.
+     Scoped to phones, and independent of the app's light/dark chrome mode so
+     selecting a dark reading theme in light mode stays dark. */
+  .app-root.page-reader.reader-theme-original { --reader-bg: #fff8ec !important; }
+  .app-root.page-reader.reader-theme-paper { --reader-bg: #f8f1e3 !important; }
+  .app-root.page-reader.reader-theme-warm-parchment { --reader-bg: #EFD09E !important; }
+  .app-root.page-reader.reader-theme-soft-sand { --reader-bg: #D0BB9F !important; }
+  .app-root.page-reader.reader-theme-muted-sage { --reader-bg: #D0D0AF !important; }
+
+}

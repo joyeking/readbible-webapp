@@ -9,11 +9,11 @@ import readBibleLogo from '../assets/read_bible_icon_production.png';
  * brand bar, links and actions read identically across the whole website.
  */
 const NAV_LINKS = [
-  { id: 'bible', label: 'Bible', to: appPaths.bible, action: 'read' },
-  { id: 'plans', label: 'Plans', to: appPaths.plans, action: 'plans' },
-  { id: 'explore', label: 'Explore', to: appPaths.studyTools, action: 'studyTools' },
-  { id: 'notes', label: 'Notes', to: appPaths.notes, action: 'notes' },
+  { id: 'bible', label: 'Start Reading', to: appPaths.bible, action: 'read' },
   { id: 'saved', label: 'Saved', to: appPaths.bookmarks, action: 'saved' },
+  { id: 'explore', label: 'Study', to: appPaths.studyTools, action: 'studyTools' },
+  { id: 'plans', label: 'Plans', to: appPaths.plans, action: 'plans' },
+  { id: 'notes', label: 'Notes', to: appPaths.notes, action: 'notes' },
   { id: 'prayer', label: 'Prayer', to: appPaths.prayer, action: 'prayerList' },
   { id: 'compare', label: 'Compare', to: appPaths.compare, action: 'compare' },
   { id: 'settings', label: 'Settings', to: appPaths.settings, action: 'settings' },
@@ -24,12 +24,12 @@ const NAV_LINKS = [
 // identically on every screen size.
 const MOBILE_NAV_ITEMS = [
   { id: 'home', label: 'Home', to: appPaths.home },
-  { id: 'read', label: 'Read', to: appPaths.bible },
-  { id: 'plans', label: 'Reading Plans', to: appPaths.plans },
-  { id: 'saved', label: 'Bookmarks / Highlights', to: appPaths.bookmarks },
+  { id: 'read', label: 'Start Reading', to: appPaths.bible },
+  { id: 'saved', label: 'Saved', to: appPaths.bookmarks },
+  { id: 'studyTools', label: 'Study', to: appPaths.studyTools },
+  { id: 'plans', label: 'Plans', to: appPaths.plans },
   { id: 'notes', label: 'Notes', to: appPaths.notes },
   { id: 'prayerList', label: 'Prayer List', to: appPaths.prayer },
-  { id: 'studyTools', label: 'Study Tools', to: appPaths.studyTools },
   { id: 'compare', label: 'Compare & Reference', to: appPaths.compare },
   { id: 'settings', label: 'Settings', to: appPaths.settings },
   { id: 'help', label: 'Help', to: appPaths.help },

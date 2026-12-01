@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogIn, LogOut, Menu, Moon, RefreshCw, Settings, Sun, UserPlus, UserRound } from 'lucide-react';
 import Sidebar from './components/Sidebar.jsx';
@@ -1216,7 +1216,11 @@ export default function App() {
       Array.isArray(localState.plans) ? localState.plans : [],
       cloudPlans,
     );
-    const nextState = { ...cloudState, ...localState, plans: mergedPlans };
+    // Saved items have their own endpoints; never overwrite the account's
+    // notes/highlights/bookmarks with a possibly stale memory snapshot.
+    const memoryState = { ...localState };
+    delete memoryState.savedState;
+    const nextState = { ...cloudState, ...memoryState, plans: mergedPlans };
     await authRequest('/api/memory', {
       method: 'PATCH',
       body: JSON.stringify({ data: { ...envelope, data: nextState } }),
@@ -1955,6 +1959,7 @@ export default function App() {
           themeMode={themeMode}
           onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
           onStartReading={() => openReaderAt(activeLocation)}
+          onReadVerse={location => openReaderAt(location)}
           onOpenPlans={() => handleSidebarAction('plans')}
           onDownload={handleDesktopDownload}
           onOpenPrayer={() => handleSidebarAction('prayerList')}

@@ -133,6 +133,14 @@ export function rowsToCollection(kind, rows) {
  * returns which local keys are missing from the cloud so the caller can push
  * them up, making sign-in a true two-way union.
  */
+function pickNewerSavedItem(local, incoming) {
+  if (!local) return incoming;
+  if (!incoming) return local;
+  const localTime = Date.parse(local.updatedAt || local.savedAt || 0) || 0;
+  const incomingTime = Date.parse(incoming.updatedAt || incoming.savedAt || 0) || 0;
+  return incomingTime > localTime ? incoming : local;
+}
+
 export function mergeCloudCollections(localSavedState, cloud) {
   const next = {
     bookmarks: { ...localSavedState.bookmarks },
@@ -154,25 +162,25 @@ export function mergeCloudCollections(localSavedState, cloud) {
     if (kind === 'notes') {
       for (const [key, item] of Object.entries(verse)) {
         cloudKeys.notes.add(key);
-        if (!next.notes[key]) next.notes[key] = item;
+        next.notes[key] = pickNewerSavedItem(next.notes[key], item);
       }
       for (const [key, item] of Object.entries(chapter)) {
         cloudKeys.chapterNotes.add(key);
-        if (!next.chapterNotes[key]) next.chapterNotes[key] = item;
+        next.chapterNotes[key] = pickNewerSavedItem(next.chapterNotes[key], item);
       }
     } else if (kind === 'bookmarks') {
       for (const [key, item] of Object.entries(verse)) {
         cloudKeys.bookmarks.add(key);
-        if (!next.bookmarks[key]) next.bookmarks[key] = item;
+        next.bookmarks[key] = pickNewerSavedItem(next.bookmarks[key], item);
       }
       for (const [key, item] of Object.entries(chapter)) {
         cloudKeys.chapterBookmarks.add(key);
-        if (!next.chapterBookmarks[key]) next.chapterBookmarks[key] = item;
+        next.chapterBookmarks[key] = pickNewerSavedItem(next.chapterBookmarks[key], item);
       }
     } else if (kind === 'highlights') {
       for (const [key, item] of Object.entries(verse)) {
         cloudKeys.highlights.add(key);
-        if (!next.highlights[key]) next.highlights[key] = item;
+        next.highlights[key] = pickNewerSavedItem(next.highlights[key], item);
       }
     }
   }

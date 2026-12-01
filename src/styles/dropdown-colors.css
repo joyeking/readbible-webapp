@@ -1,0 +1,94 @@
+/* Dropdown text colours for the whole site (including portaled menus on
+   document.body). Light mode = dark ink, dark mode = light ink. */
+
+body.theme-light .reader-custom-menu__panel,
+body.theme-light .reader-custom-menu__option,
+body.theme-light .reader-custom-menu__panel-title,
+body.theme-light .reader-custom-menu__group-label,
+body.theme-light .reader-custom-menu__option-label,
+body.theme-light .reader-custom-menu__option-hint,
+body.theme-light .reader-custom-menu__search input,
+body.theme-light .reader-tab-book-menu,
+body.theme-light .reader-tab-book-menu .reader-custom-menu__option,
+body.theme-light .reader-location-picker__sheet,
+body.theme-light .reader-location-picker__heading strong,
+body.theme-light .reader-location-picker__book,
+body.theme-light .reader-location-picker__book-name,
+body.theme-light .reader-location-picker__book-count,
+body.theme-light .reader-location-picker__chapter,
+body.theme-light .reader-location-picker__version-chip,
+body.theme-light .reader-location-picker__translations-label,
+body.theme-light .reader-location-picker__book-section-label,
+body.theme-light .reader-location-picker__chapter-head,
+body.theme-light .reader-location-picker__chapter-count,
+body.theme-light .reader-location-picker__back,
+body.theme-light .reader-location-picker__close,
+body.theme-light .reader-mobile-more-panel,
+body.theme-light .reader-mobile-more-label,
+body.theme-light .reader-mobile-more-control,
+body.theme-light .reader-mobile-mode-segment button,
+body.theme-light .reader-search-dropdown,
+body.theme-light .reader-search-dropdown-header,
+body.theme-light .reader-search-dropdown-header strong,
+body.theme-light .reader-search-suggestion,
+body.theme-light .reader-search-suggestion strong,
+body.theme-light .reader-search-suggestion span {
+  color: #1f2320 !important;
+}
+
+body.theme-dark .reader-custom-menu__panel,
+body.theme-dark .reader-custom-menu__option,
+body.theme-dark .reader-custom-menu__panel-title,
+body.theme-dark .reader-custom-menu__group-label,
+body.theme-dark .reader-custom-menu__option-label,
+body.theme-dark .reader-custom-menu__option-hint,
+body.theme-dark .reader-custom-menu__search input,
+body.theme-dark .reader-tab-book-menu,
+body.theme-dark .reader-tab-book-menu .reader-custom-menu__option,
+body.theme-dark .reader-location-picker__sheet,
+body.theme-dark .reader-location-picker__heading strong,
+body.theme-dark .reader-location-picker__book,
+body.theme-dark .reader-location-picker__book-name,
+body.theme-dark .reader-location-picker__book-count,
+body.theme-dark .reader-location-picker__chapter,
+body.theme-dark .reader-location-picker__version-chip,
+body.theme-dark .reader-location-picker__translations-label,
+body.theme-dark .reader-location-picker__book-section-label,
+body.theme-dark .reader-location-picker__chapter-head,
+body.theme-dark .reader-location-picker__chapter-count,
+body.theme-dark .reader-location-picker__back,
+body.theme-dark .reader-location-picker__close,
+body.theme-dark .reader-mobile-more-panel,
+body.theme-dark .reader-mobile-more-label,
+body.theme-dark .reader-mobile-more-control,
+body.theme-dark .reader-mobile-mode-segment button,
+body.theme-dark .reader-search-dropdown,
+body.theme-dark .reader-search-dropdown-header,
+body.theme-dark .reader-search-dropdown-header strong,
+body.theme-dark .reader-search-suggestion,
+body.theme-dark .reader-search-suggestion strong,
+body.theme-dark .reader-search-suggestion span {
+  color: #f3ece3 !important;
+}
+
+body.theme-light .reader-custom-menu__option-hint,
+body.theme-light .reader-search-suggestion span,
+body.theme-light .reader-location-picker__book-count,
+body.theme-light .reader-custom-menu__option:disabled,
+body.theme-light .reader-location-picker__version-chip:disabled {
+  color: rgba(31, 35, 32, 0.55) !important;
+}
+
+body.theme-dark .reader-custom-menu__option-hint,
+body.theme-dark .reader-search-suggestion span,
+body.theme-dark .reader-location-picker__book-count,
+body.theme-dark .reader-custom-menu__option:disabled,
+body.theme-dark .reader-location-picker__version-chip:disabled {
+  color: rgba(243, 236, 227, 0.55) !important;
+}
+
+/* Show which book the reader is currently in. */
+.reader-location-picker__book.is-active {
+  outline: 2px solid var(--chrome-accent, #0f766e) !important;
+  outline-offset: -2px !important;
+}
