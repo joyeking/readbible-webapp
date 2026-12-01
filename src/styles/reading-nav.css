@@ -67,7 +67,7 @@
   width: min(430px, calc(100vw - 32px)) !important;
   height: min(58dvh, 480px) !important;
   z-index: 2000 !important;
- HEAD
+
 }
 
 
@@ -300,7 +300,7 @@ body .reader-search-dropdown--portal .reader-search-suggestion:focus-visible {
   z-index: 20 !important;
   flex: 0 0 auto;
   background: var(--reader-bg, var(--chrome-card)) !important;
- origin/main
+
 }
 
 
