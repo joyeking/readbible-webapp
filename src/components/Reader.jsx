@@ -175,7 +175,9 @@ export default function Reader({
   const [partnerState, setPartnerState] = useState({ verses: [], loading: false, error: '' });
   const [activeSplitPane, setActiveSplitPane] = useState('main');
   // Right-side reader rail (same as the desktop build), including drag-to-resize.
+ HEAD
   const [railWidth, setRailWidth] = useState(140);
+ origin/main
   const [railResizing, setRailResizing] = useState(false);
   const [readerSearchState, setReaderSearchState] = useState({
     loading: false,
@@ -756,7 +758,9 @@ export default function Reader({
   useEffect(() => {
     if (!railResizing) return undefined;
     function onMove(event) {
+ HEAD
       setRailWidth(Math.max(140, Math.min(260, window.innerWidth - event.clientX)));
+ origin/main
     }
     function onUp() {
       setRailResizing(false);
