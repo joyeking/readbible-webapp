@@ -118,7 +118,7 @@ export function rowsToCollection(kind, rows) {
           label: getLocationLabel(base),
           preview: '',
           savedAt: row.createdAt,
-          updatedAt: row.createdAt,
+          updatedAt: row.updatedAt || row.createdAt,
         };
       }
     }

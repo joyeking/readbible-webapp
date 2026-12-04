@@ -212,6 +212,11 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
   function selectDate(dateKey) {
     if (!dateKey) return;
     setSelectedDate(dateKey === todayKey ? '' : dateKey);
+    // Reset the previous day's status so returning to today shows today's
+    // verse again instead of a stale loading or error message.
+    setVerseLoading(false);
+    setVerseError('');
+    setVerseNotice('');
   }
 
   function verseText() {
@@ -328,6 +333,16 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
               aria-label="Read yesterday's verse"
             >
               <ChevronLeft size={15} aria-hidden='true' />
+            </button>
+            <button
+              type='button'
+              className='landing-plate__today'
+              onClick={() => selectDate(todayKey)}
+              title="Back to today's verse"
+              aria-label="Back to today's verse"
+              disabled={!selectedDate}
+            >
+              <CalendarDays size={15} aria-hidden='true' />
             </button>
             <button type='button' onClick={handleReadChapter} disabled={!verse || verseLoading}>Read whole chapter</button>
             <button type='button' onClick={handleCopy} disabled={!verse || verseLoading}>Copy</button>

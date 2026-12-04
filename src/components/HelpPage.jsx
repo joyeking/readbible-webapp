@@ -137,22 +137,22 @@ export default function HelpPage() {
   return (
     <section className='help-page'>
       {/* â”€â”€ back button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
-      <button
-        type='button'
-        className='page-secondary-btn help-back-btn'
-        onClick={() => navigate(appPaths.home)}
-        aria-label='Back to home'
-      >
-        <ArrowLeft size={15} aria-hidden='true' />
-        Back to Home
-      </button>
-
-      {/* â”€â”€ header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
-      <header className='page-header-row'>
-        <div>
+      <header className='page-header-row help-page-header'>
+        <div className='help-header-copy'>
           <div className='page-eyebrow'>Support</div>
           <h1>Help &amp; Support</h1>
           <p>Everything you need to get the most out of ReadBible.</p>
+        </div>
+        <div className='help-header-actions'>
+          <button
+            type='button'
+            className='page-secondary-btn help-back-btn'
+            onClick={() => navigate(appPaths.home)}
+            aria-label='Back to home'
+          >
+            <ArrowLeft size={15} aria-hidden='true' />
+            Back to Home
+          </button>
         </div>
       </header>
 
@@ -166,17 +166,17 @@ export default function HelpPage() {
           <p>
             Send us an email and we will get back to you as soon as possible.
           </p>
-          <a
-            className='page-primary-btn help-contact-btn'
-            href={MAILTO_LINK}
-            target='_blank'
-            rel='noopener noreferrer'
-          >
-            <Mail size={15} aria-hidden='true' />
-            Email {SUPPORT_EMAIL}
-            <ExternalLink size={13} aria-hidden='true' />
-          </a>
         </div>
+        <a
+          className='page-primary-btn help-contact-btn'
+          href={MAILTO_LINK}
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          <Mail size={15} aria-hidden='true' />
+          Email {SUPPORT_EMAIL}
+          <ExternalLink size={13} aria-hidden='true' />
+        </a>
       </section>
 
       {/* â”€â”€ quick start â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}

@@ -67,6 +67,36 @@ export const BOOKS = [
   { name: 'Revelation', value: 'Rev', total: 22, type: 'new' },
 ];
 
+const BOOK_COLOR_INDEX = new Map(BOOKS.map((book, index) => [book.value, index]));
+
+/** Accepts a book value (Gen) or a full book name (Genesis). */
+export function resolveBookValue(bookInput) {
+  const key = String(bookInput || '').toLowerCase();
+  const found = BOOKS.find(book => book.value.toLowerCase() === key || book.name.toLowerCase() === key);
+  return found ? found.value : bookInput || '';
+}
+
+/** A stable, distinct colour for every Bible book, ordered canonically. */
+export function getBookColor(bookInput) {
+  const index = BOOK_COLOR_INDEX.get(resolveBookValue(bookInput));
+  if (!Number.isFinite(index)) return '#0f766e';
+  const hue = Math.round((index * 360) / BOOKS.length);
+  const saturation = 0.46;
+  const lightness = 0.42;
+  const chroma = saturation * Math.min(lightness, 1 - lightness);
+  const channel = offset => {
+    const k = (offset + hue / 30) % 12;
+    const value = lightness - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(255 * value).toString(16).padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+export function getBookName(bookInput) {
+  const value = resolveBookValue(bookInput);
+  return BOOKS.find(book => book.value === value)?.name || value || '';
+}
+
 // Favorites shown at the top of every translation picker. Amharic Classic is
 // included so Amharic readers reach their Bible without scrolling the list.
 export const PINNED_VERSION_VALUES = ['kjv', 'niv', 'web', 'am_original'];

@@ -1,15 +1,15 @@
 import React, { useRef } from 'react';
-import { Bell, BookOpen, Database, Download, HardDrive, Palette, Upload } from 'lucide-react';
-import { sortVersionsForMenu, isVersionAvailable } from '../data/catalog.js';
+import { Bell, BookOpen, Database, Download, HardDrive, Palette, RefreshCw, Upload } from 'lucide-react';
+import { sortVersionsForMenu, isVersionAvailable, getBookName } from '../data/catalog.js';
 
-function SettingRow({ label, description, children }) {
+function SettingRow({ label, description, children, className = '' }) {
   return (
-    <div className='settings-row'>
-      <div>
+    <div className={`settings-row ${className}`.trim()}>
+      <div className='settings-row-copy'>
         <strong>{label}</strong>
         {description ? <span>{description}</span> : null}
       </div>
-      <div>{children}</div>
+      <div className='settings-row-control'>{children}</div>
     </div>
   );
 }
@@ -39,12 +39,22 @@ export default function SettingsPage({
   fontFamily,
   onFontFamily,
   fontChoices,
+  readerTheme,
+  readerThemes,
+  onReaderTheme,
   activeVersion,
   versions,
   onVersion,
   memoryStatus,
   profileUser,
   profileBusy,
+  onSync,
+  syncing = false,
+  signedIn = false,
+  notificationPermission = 'default',
+  onEnableNotifications,
+  activeLocation,
+  onOpenReader,
   onExportMemory,
   onImportMemory,
   onSaveCloudMemory,
@@ -52,14 +62,37 @@ export default function SettingsPage({
   onDesktopDownload,
 }) {
   const importInputRef = useRef(null);
+  const notificationLabel =
+    notificationPermission === 'granted'
+      ? 'Enabled'
+      : notificationPermission === 'denied'
+        ? 'Blocked in browser'
+        : notificationPermission === 'unsupported'
+          ? 'Not supported here'
+          : 'Not enabled';
 
   return (
     <section className='settings-page'>
-      <header className='page-header-row'>
+      <header className='page-header-row settings-page-header'>
         <div>
           <div className='page-eyebrow'>Settings</div>
           <h1>App settings</h1>
-          <p>Only browser-safe settings needed by the web reader are shown here.</p>
+          <p>Only browser-safe settings needed by the web reader are shown here. Changes are saved automatically in this browser and merged with your account when you sign in.</p>
+        </div>
+        <div className='settings-header-actions'>
+          <span className={`settings-account-state ${signedIn ? 'is-online' : ''}`}>
+            {signedIn ? 'Account sync on' : 'Local browser only'}
+          </span>
+          <button
+            type='button'
+            className='settings-sync-btn'
+            onClick={onSync}
+            disabled={!signedIn || syncing}
+            title={signedIn ? 'Sync saved items with your account' : 'Sign in to sync saved items'}
+          >
+            <RefreshCw size={15} className={syncing ? 'is-spinning' : ''} aria-hidden='true' />
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </button>
         </div>
       </header>
 
@@ -71,8 +104,18 @@ export default function SettingsPage({
               <option value='dark'>Dark</option>
             </select>
           </SettingRow>
-          <SettingRow label='Reader font size'>
-            <input type='range' min='15' max='30' value={fontSize} onChange={event => onFontSize(parseInt(event.target.value, 10))} />
+          <SettingRow label='Reading theme' description='Colour of the scripture reading card.'>
+            <select value={readerTheme} onChange={event => onReaderTheme(event.target.value)}>
+              {readerThemes.map(theme => (
+                <option key={theme.id} value={theme.id}>{theme.name}</option>
+              ))}
+            </select>
+          </SettingRow>
+          <SettingRow label='Reader font size' description='Drag to change the scripture text size.'>
+            <div className='settings-range-row'>
+              <input type='range' min='15' max='30' value={fontSize} onChange={event => onFontSize(parseInt(event.target.value, 10))} />
+              <span className='settings-value-pill'>{fontSize}px</span>
+            </div>
           </SettingRow>
           <SettingRow label='Reader font family'>
             <select value={fontFamily} onChange={event => onFontFamily(event.target.value)}>
@@ -95,14 +138,29 @@ export default function SettingsPage({
               ))}
             </select>
           </SettingRow>
-          <SettingRow label='Last-read state' description='Saved locally in this browser.'>
-            <span className='settings-static-pill'>Enabled</span>
+          <SettingRow label='Last-read state' description={`Saved locally in this browser · ${getBookName(activeLocation?.bookValue)} ${activeLocation?.chapter}`}>
+            <button type='button' className='settings-static-pill settings-action-pill' onClick={onOpenReader}>
+              Resume reading
+            </button>
           </SettingRow>
         </SettingsSection>
 
         <SettingsSection icon={Bell} title='Notifications' description='Native reminder support can be wired after browser permission handling.'>
-          <SettingRow label='Daily verse reminder'>
-            <span className='settings-static-pill'>Not enabled</span>
+          <SettingRow label='Daily verse reminder' description={`Browser permission: ${notificationLabel}`}>
+            <button
+              type='button'
+              className='settings-static-pill settings-action-pill'
+              onClick={onEnableNotifications}
+              disabled={notificationPermission === 'granted' || notificationPermission === 'unsupported'}
+            >
+              {notificationPermission === 'granted'
+                ? 'Enabled'
+                : notificationPermission === 'denied'
+                  ? 'Blocked — check browser settings'
+                  : notificationPermission === 'unsupported'
+                    ? 'Not supported'
+                    : 'Enable reminders'}
+            </button>
           </SettingRow>
         </SettingsSection>
 
@@ -124,6 +182,12 @@ export default function SettingsPage({
         <SettingsSection icon={HardDrive} title='Memory sync' description='Export or import a ReadBible memory file for backup or Electron sync.'>
           <SettingRow label='Sync format' description='Use this file to move notes, highlights, bookmarks, loved chapters, tabs, and reading settings.'>
             <span className='settings-static-pill'>{memoryStatus?.syncFormat || 'ReadBible memory'}</span>
+          </SettingRow>
+          <SettingRow label='Account sync' description='Highlights, notes and bookmarks refresh automatically every 30 seconds and when this tab regains focus.'>
+            <button type='button' className='settings-sync-btn settings-sync-btn--small' onClick={onSync} disabled={!signedIn || syncing}>
+              <RefreshCw size={14} className={syncing ? 'is-spinning' : ''} aria-hidden='true' />
+              {syncing ? 'Syncing…' : 'Sync now'}
+            </button>
           </SettingRow>
           <div className='settings-memory-actions'>
             <button type='button' className='settings-memory-btn' onClick={onSaveCloudMemory} disabled={!profileUser || profileBusy}>
@@ -153,7 +217,7 @@ export default function SettingsPage({
               }}
             />
           </div>
-          <SettingRow label='Desktop app' description='Use the newest Electron app release, then connect it to the same Worker API for account sync.'>
+          <SettingRow className='settings-row--wide' label='Desktop app' description='Use the newest Electron app release, then connect it to the same Worker API for account sync.'>
             <div className='settings-memory-actions'>
               <button type='button' className='settings-memory-btn' onClick={() => onDesktopDownload('windows')}>
                 <Download size={16} aria-hidden='true' />

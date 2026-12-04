@@ -1,0 +1,577 @@
+/* Final surface layer: dark-mode section separation, balanced card spacing,
+   and cleaner content alignment for Settings and Help. The reader page is
+   deliberately excluded from the dark section layer. */
+
+/* ------------------------------- Dark tokens ---------------------------- */
+.app-root.theme-dark:not(.page-reader) {
+  --ui-section: #1f2427;
+  --ui-section-strong: #252b2f;
+  --ui-section-nested: #23282c;
+  --ui-border: #343a3e;
+  --ui-divider: #2d3337;
+  --ui-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* Outer section layer: a slightly lighter tone than the page ground so each
+   block reads as its own surface. */
+.app-root.theme-dark:not(.page-reader) .page-section,
+.app-root.theme-dark:not(.page-reader) .page-header-row,
+.app-root.theme-dark:not(.page-reader) .home-section,
+.app-root.theme-dark:not(.page-reader) .saved-page-hero,
+.app-root.theme-dark:not(.page-reader) .saved-filter-bar,
+.app-root.theme-dark:not(.page-reader) .saved-group,
+.app-root.theme-dark:not(.page-reader) .settings-section-card,
+.app-root.theme-dark:not(.page-reader) .help-contact-card,
+.app-root.theme-dark:not(.page-reader) .help-accordion,
+.app-root.theme-dark:not(.page-reader) .library-sidebar,
+.app-root.theme-dark:not(.page-reader) .library-content,
+.app-root.theme-dark:not(.page-reader) .prayer-timer-panel,
+.app-root.theme-dark:not(.page-reader) .page-form-panel,
+.app-root.theme-dark:not(.page-reader) .plans-creator,
+.app-root.theme-dark:not(.page-reader) .plans-detail,
+.app-root.theme-dark:not(.page-reader) .blueprint-hero,
+.app-root.theme-dark:not(.page-reader) .compare-row,
+.app-root.theme-dark:not(.page-reader) .auth-card,
+.app-root.theme-dark:not(.page-reader) .notes-sidebar,
+.app-root.theme-dark:not(.page-reader) .notes-main,
+.app-root.theme-dark:not(.page-reader) .page-empty-state,
+.app-root.theme-dark:not(.page-reader) .sidebar-inline-panel {
+  background: var(--ui-section) !important;
+  border-color: var(--ui-border) !important;
+  box-shadow: var(--ui-shadow) !important;
+}
+
+/* Nested cards sit one step lighter again so the hierarchy stays legible. */
+.app-root.theme-dark:not(.page-reader) .help-quick-card,
+.app-root.theme-dark:not(.page-reader) .help-link-card,
+.app-root.theme-dark:not(.page-reader) .study-tool-card,
+.app-root.theme-dark:not(.page-reader) .prayer-item-card,
+.app-root.theme-dark:not(.page-reader) .library-preview-card,
+.app-root.theme-dark:not(.page-reader) .library-meta-grid,
+.app-root.theme-dark:not(.page-reader) .plans-card,
+.app-root.theme-dark:not(.page-reader) .home-plan-card,
+.app-root.theme-dark:not(.page-reader) .plans-today-card,
+.app-root.theme-dark:not(.page-reader) .plans-note-card,
+.app-root.theme-dark:not(.page-reader) .plans-streak-card,
+.app-root.theme-dark:not(.page-reader) .blueprint-card,
+.app-root.theme-dark:not(.page-reader) .search-result-card,
+.app-root.theme-dark:not(.page-reader) .notes-card,
+.app-root.theme-dark:not(.page-reader) .saved-card:not(.saved-card-bookmarks):not(.saved-card-loved):not(.saved-card-highlights) {
+  background: var(--ui-section-nested) !important;
+  border-color: var(--ui-border) !important;
+}
+
+/* Section headers get an extra lift to anchor the block. */
+.app-root.theme-dark:not(.page-reader) .settings-section-header,
+.app-root.theme-dark:not(.page-reader) .saved-header,
+.app-root.theme-dark:not(.page-reader) .plans-header {
+  background: var(--ui-section-strong);
+  border-bottom: 1px solid var(--ui-divider);
+  border-radius: 14px 14px 0 0;
+}
+
+.app-root.theme-dark:not(.page-reader) .settings-row {
+  border-top-color: var(--ui-divider) !important;
+}
+
+.app-root.theme-dark:not(.page-reader) .help-accordion-item + .help-accordion-item {
+  border-top-color: var(--ui-divider);
+}
+
+/* ------------------------------- Settings ------------------------------- */
+.settings-page {
+  width: min(100%, 1240px) !important;
+  margin-inline: auto !important;
+  gap: 16px !important;
+}
+
+.settings-page-header {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 20px !important;
+}
+
+.settings-page-header > div:first-child {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.settings-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.settings-account-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 999px;
+  background: var(--chrome-card-strong);
+  color: var(--chrome-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.settings-account-state.is-online {
+  color: var(--chrome-accent);
+  border-color: color-mix(in srgb, var(--chrome-accent) 40%, var(--chrome-line) 60%);
+}
+
+.settings-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 999px;
+  background: var(--chrome-accent);
+  color: var(--button-primary-text, var(--chrome-text));
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.settings-sync-btn--small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.74rem;
+}
+
+.settings-sync-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.settings-sync-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-sync-btn .is-spinning {
+  animation: settings-sync-spin 0.9s linear infinite;
+}
+
+@keyframes settings-sync-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Balanced two-column flow: cards keep natural heights instead of stretching
+   into empty rows, and keep their order when the layout collapses. */
+.settings-section-grid {
+  display: block !important;
+  columns: 2;
+  column-gap: 16px;
+}
+
+.settings-section-card {
+  break-inside: avoid;
+  display: flex !important;
+  flex-direction: column;
+  gap: 0 !important;
+  margin: 0 0 16px !important;
+  padding: 0 !important;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.settings-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 16px 18px 14px !important;
+  border-bottom: 1px solid var(--chrome-line);
+}
+
+.settings-section-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.settings-section-header h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+
+.settings-section-header p {
+  margin: 3px 0 0;
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: var(--chrome-muted);
+}
+
+.settings-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 2px 18px 8px;
+}
+
+/* Rows become clean list items with a divider, not cards inside cards. */
+.settings-row,
+.settings-row.settings-row--wide {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 210px) !important;
+  align-items: center !important;
+  gap: 16px !important;
+  min-height: 0 !important;
+  padding: 13px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--chrome-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.settings-section-body > .settings-row:first-child {
+  border-top: 0 !important;
+}
+
+.settings-row.settings-row--wide {
+  grid-template-columns: 1fr !important;
+  align-items: stretch !important;
+}
+
+.settings-row.settings-row--wide .settings-row-control {
+  justify-content: flex-start;
+}
+
+.settings-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.settings-row-copy strong {
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.settings-row-copy span {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--chrome-muted);
+}
+
+.settings-row-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  width: 100%;
+}
+
+.settings-row-control > .settings-memory-actions {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.settings-row > .settings-row-control {
+  justify-self: stretch !important;
+}
+
+.settings-row-control select {
+  width: 100%;
+  min-height: 40px;
+  min-width: 0;
+}
+
+.settings-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.settings-range-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settings-value-pill {
+  flex: 0 0 auto;
+  min-width: 48px;
+  padding: 5px 8px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 999px;
+  background: var(--chrome-card-strong);
+  color: var(--chrome-text);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.settings-static-pill {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.settings-action-pill {
+  cursor: pointer;
+  font: inherit;
+}
+
+.settings-action-pill:hover:not(:disabled) {
+  border-color: var(--chrome-accent);
+  color: var(--chrome-accent);
+}
+
+.settings-action-pill:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.settings-memory-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: stretch !important;
+  gap: 8px !important;
+  padding: 12px 0 6px !important;
+}
+
+.settings-row--wide .settings-memory-actions {
+  padding-top: 10px !important;
+}
+
+.settings-memory-btn {
+  width: 100%;
+  min-height: 42px !important;
+  justify-content: center;
+}
+
+.settings-memory-file {
+  display: none;
+}
+
+/* ---------------------------------- Help -------------------------------- */
+.help-page {
+  width: min(100%, 1080px) !important;
+  max-width: 1080px !important;
+  margin-inline: auto;
+  gap: 16px !important;
+  padding: 0 !important;
+}
+
+.help-page-header {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 20px !important;
+}
+
+.help-header-copy {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.help-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.help-back-btn {
+  width: auto !important;
+}
+
+.help-contact-card {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center !important;
+  gap: 18px !important;
+  padding: 20px !important;
+}
+
+.help-contact-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+}
+
+.help-contact-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.help-contact-copy h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.help-contact-copy p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--chrome-muted);
+}
+
+.help-contact-btn {
+  margin: 0 !important;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.help-page .page-section {
+  padding: 18px !important;
+  border-radius: 16px;
+}
+
+.help-page .page-section-heading {
+  margin-bottom: 14px;
+}
+
+.help-page .page-section-heading h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.help-quick-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.saved-sync-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.saved-hero-actions {
+  flex-wrap: nowrap;
+}
+
+.settings-page-header p,
+.help-header-copy p {
+  max-width: 68ch;
+}
+
+.help-quick-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  padding: 16px !important;
+  border-radius: 14px;
+}
+
+.help-quick-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--chrome-accent) 14%, transparent);
+  color: var(--chrome-accent);
+}
+
+.help-quick-card h3 {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+}
+
+.help-quick-card p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.5;
+}
+
+.help-accordion {
+  border-radius: 14px;
+}
+
+.help-accordion-trigger {
+  padding: 14px 16px !important;
+  font-size: 0.9rem;
+}
+
+.help-accordion-body {
+  padding: 0 16px 16px !important;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+/* ------------------------------- Responsive ----------------------------- */
+@media (max-width: 900px) {
+  .settings-section-grid {
+    columns: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .settings-page-header,
+  .help-page-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .settings-header-actions,
+  .help-header-actions {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .settings-page-header > div:first-child,
+  .help-header-copy {
+    flex: 0 0 auto;
+  }
+
+  .settings-row,
+  .settings-row.settings-row--wide {
+    grid-template-columns: 1fr !important;
+    align-items: start !important;
+    gap: 8px !important;
+    padding: 12px 0 !important;
+  }
+
+  .settings-row-control {
+    justify-content: flex-start;
+  }
+
+  .settings-memory-actions {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+
+  .help-contact-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start !important;
+    gap: 14px !important;
+    padding: 16px !important;
+  }
+
+  .help-contact-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .help-quick-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .help-page .page-section {
+    padding: 16px !important;
+  }
+}

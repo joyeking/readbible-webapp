@@ -20,6 +20,14 @@ import './styles/reading-nav.css';
 import './styles/dropdown-colors.css';
 // Final phone-only layer: clean reader top chrome, scrollable tabs, no split.
 import './styles/reader-phone-top-fix.css';
+// Saved page book colours and the inline sync control.
+import './styles/saved-colors.css';
+// Settings alignment and UX finishing layer.
+import './styles/settings.css';
+// Dark-mode section layer plus final spacing/layout tuning.
+import './styles/surface-layer.css';
+// Desktop reader viewport lock (split panes scroll, page does not).
+import './styles/reader-layout-fix.css';
 
 const rootElement = document.getElementById('root');
 const queryClient = new QueryClient();

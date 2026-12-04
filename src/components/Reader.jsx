@@ -175,9 +175,7 @@ export default function Reader({
   const [partnerState, setPartnerState] = useState({ verses: [], loading: false, error: '' });
   const [activeSplitPane, setActiveSplitPane] = useState('main');
   // Right-side reader rail (same as the desktop build), including drag-to-resize.
- HEAD
   const [railWidth, setRailWidth] = useState(140);
- origin/main
   const [railResizing, setRailResizing] = useState(false);
   const [readerSearchState, setReaderSearchState] = useState({
     loading: false,
@@ -758,9 +756,7 @@ export default function Reader({
   useEffect(() => {
     if (!railResizing) return undefined;
     function onMove(event) {
- HEAD
       setRailWidth(Math.max(140, Math.min(260, window.innerWidth - event.clientX)));
- origin/main
     }
     function onUp() {
       setRailResizing(false);
@@ -860,7 +856,17 @@ export default function Reader({
                         return;
                       }
                       const rect = event.currentTarget.getBoundingClientRect();
-                      setTabBookMenuAnchor({ left: rect.left, top: rect.bottom + 6, width: 240 });
+                      const menuWidth = 240;
+                      const rail = event.currentTarget.closest('.reader-tabs-bar');
+                      const railRect = rail?.getBoundingClientRect();
+                      const preferredLeft = railRect && railRect.left > menuWidth + 16
+                        ? railRect.left - menuWidth - 8
+                        : rect.right - menuWidth;
+                      setTabBookMenuAnchor({
+                        left: Math.max(8, Math.min(preferredLeft, window.innerWidth - menuWidth - 8)),
+                        top: rect.bottom + 6,
+                        width: menuWidth,
+                      });
                       setTabBookMenuOpenFor(tab.id);
                     }}
                     aria-expanded={tabBookMenuOpenFor === tab.id}
@@ -877,7 +883,10 @@ export default function Reader({
                           style={{
                             position: 'fixed',
                             left: Math.max(8, Math.min(tabBookMenuAnchor?.left || 0, window.innerWidth - (tabBookMenuAnchor?.width || 240) - 8)),
-                            top: (tabBookMenuAnchor?.top || 0) + window.scrollY,
+                            top: Math.max(8, Math.min(
+                              tabBookMenuAnchor?.top || 0,
+                              window.innerHeight - Math.min(440, window.innerHeight * 0.6) - 8,
+                            )),
                             width: tabBookMenuAnchor?.width || 240,
                           }}
                           role='listbox'

@@ -1,0 +1,72 @@
+/* Desktop reader viewport lock: the reading box owns its own scroll area.
+   The page itself must not scroll, otherwise the split-pane chapter and
+   translation bars slide underneath the fixed reader toolbar and the bottom
+   of the reading box gets clipped. */
+
+@media (min-width: 1001px) {
+  .app-root.page-reader .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-root.page-reader .app-main {
+    height: calc(100dvh - 52px);
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .app-root.page-reader .reader-workspace {
+    height: 100%;
+    min-height: 0 !important;
+    overflow: hidden;
+  }
+
+  .app-root.page-reader .reader-layout {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    padding-top: 60px !important;
+    overflow: hidden !important;
+  }
+
+  /* Once the main nav slides away, the reading bar is the topmost chrome.
+     The box must follow it up instead of leaving a dead band beneath it. */
+  .site-nav--hidden ~ .app-shell .reader-layout {
+    padding-top: 8px !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split {
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+
+  .app-root.page-reader .reader-panel,
+  .app-root.page-reader .reader-split-pane {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .app-root.page-reader .reader-verse-list,
+  .app-root.page-reader .reader-split-verse-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  /* The pane starts below the toolbar, so its sticky bar belongs at its own
+     top edge. */
+  .app-root.page-reader .reader-layout.is-split .reader-split-header {
+    top: 0 !important;
+  }
+}
+
+/* Tab Book menus are portaled to <body>. Keep them above the chapter rail
+   and the reader toolbar so no part of the list is hidden behind them. */
+.reader-tab-book-menu {
+  z-index: 2600 !important;
+}

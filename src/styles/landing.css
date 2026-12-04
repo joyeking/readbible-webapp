@@ -1103,6 +1103,10 @@
 .landing-plate__prev { display: inline-flex; align-items: center; text-decoration: none !important; }
 .landing-plate__prev svg { transition: transform 0.16s ease; }
 .landing-plate__prev:hover svg { transform: translateX(-3px); }
+.landing-plate__today { display: inline-flex; align-items: center; text-decoration: none !important; }
+.landing-plate__today svg { transition: transform 0.16s ease; }
+.landing-plate__today:hover svg { transform: scale(1.12); }
+.landing-plate__today:disabled { opacity: 0.45; cursor: default; }
 .landing-plate__notice { min-height: 15px; margin-top: 8px; font-size: 10px; color: var(--plate-muted); }
 
 @media (max-width: 900px) {

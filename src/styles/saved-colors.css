@@ -1,0 +1,82 @@
+/* Saved page finishing layer: book colours and the inline sync control. */
+
+.saved-card.saved-card-bookmarks,
+.saved-card.saved-card-loved {
+  background: var(--saved-accent, var(--chrome-accent)) !important;
+  color: var(--saved-contrast, #111111) !important;
+  border-color: color-mix(in srgb, var(--saved-accent, var(--chrome-accent)) 55%, transparent) !important;
+}
+
+.saved-card.saved-card-bookmarks .saved-card-title,
+.saved-card.saved-card-bookmarks .saved-card-subtitle,
+.saved-card.saved-card-bookmarks .saved-card-date,
+.saved-card.saved-card-bookmarks .saved-type-chip,
+.saved-card.saved-card-loved .saved-card-title,
+.saved-card.saved-card-loved .saved-card-subtitle,
+.saved-card.saved-card-loved .saved-card-date,
+.saved-card.saved-card-loved .saved-type-chip {
+  color: inherit !important;
+}
+
+.saved-book-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--saved-contrast, #111) 14%, transparent);
+  color: var(--saved-contrast, #111);
+  font-size: 0.68rem;
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saved-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.saved-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 999px;
+  background: var(--chrome-card);
+  color: var(--chrome-text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.saved-sync-btn:hover:not(:disabled) {
+  border-color: var(--chrome-accent);
+  color: var(--chrome-accent);
+}
+
+.saved-sync-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.saved-sync-btn .is-spinning {
+  animation: saved-sync-spin 0.9s linear infinite;
+}
+
+@keyframes saved-sync-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 600px) {
+  .saved-page-hero { flex-wrap: wrap; }
+  .saved-hero-actions { width: 100%; justify-content: space-between; }
+}

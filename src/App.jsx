@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogIn, LogOut, Menu, Moon, RefreshCw, Settings, Sun, UserPlus, UserRound } from 'lucide-react';
 import Sidebar from './components/Sidebar.jsx';
@@ -88,6 +88,9 @@ const INITIAL_TAB = {
 };
 
 const WEB_STATE_STORAGE_KEY = 'readbible.web-state.v1';
+const SAVED_STATE_BACKUP_PREFIX = 'readbible.saved-state-backup.';
+const MAX_SAVED_STATE_BACKUPS = 3;
+const CLOUD_SAVED_SYNC_INTERVAL_MS = 30000;
 const WEB_MEMORY_EXPORT_VERSION = 1;
 const SIDEBAR_MIN_WIDTH = 204;
 const SIDEBAR_MAX_WIDTH = 340;
@@ -232,6 +235,31 @@ function createMemorySnapshot(state) {
   };
 }
 
+// Keep a local, timestamped copy of every saved collection before a cloud
+// merge. Merges are additive, but this guarantees a recovery point even if a
+// browser storage issue ever loses the live copy.
+function backupSavedState(savedState) {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+  try {
+    const stamp = Date.now();
+    window.localStorage.setItem(
+      `${SAVED_STATE_BACKUP_PREFIX}${stamp}`,
+      JSON.stringify({ backedUpAt: new Date(stamp).toISOString(), savedState }),
+    );
+    const keys = Object.keys(window.localStorage)
+      .filter(key => key.startsWith(SAVED_STATE_BACKUP_PREFIX))
+      .sort()
+      .reverse();
+    keys.slice(MAX_SAVED_STATE_BACKUPS).forEach(key => {
+      try { window.localStorage.removeItem(key); } catch { /* ignore */ }
+    });
+  } catch {
+    // A full/quota-limited localStorage must never block syncing.
+  }
+}
+
 function downloadJson(filename, data) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -361,6 +389,28 @@ export default function App() {
   // must read the current page rather than the render-time closure value.
   const activePageRef = useRef(activePage);
   activePageRef.current = activePage;
+  const autoSyncInFlightRef = useRef(false);
+  const lastSavedBackupRef = useRef(0);
+
+  // Additive cloud merge: cloud items fill gaps, the newer version of an
+  // existing item wins, and nothing is ever removed from this browser. A
+  // timestamped local backup is taken before the first merge in an hour.
+  const mergeAndApplyCloudCollections = useCallback(cloud => {
+    if (!cloud) return null;
+    if (Date.now() - lastSavedBackupRef.current > 60 * 60 * 1000) {
+      backupSavedState(savedStateRef.current);
+      lastSavedBackupRef.current = Date.now();
+    }
+    const { merged, localOnly } = mergeCloudCollections(savedStateRef.current, cloud);
+    if (JSON.stringify(merged) !== JSON.stringify(savedStateRef.current)) {
+      setSavedState(merged);
+    }
+    localOnly.forEach(({ kind, item, chapterScope }) => {
+      pushSavedItem(kind, item, { chapterScope }).catch(() => {});
+    });
+    return { merged, localOnly };
+  }, []);
+
   const [chapterState, setChapterState] = useState({
     verses: [],
     loading: true,
@@ -850,13 +900,8 @@ export default function App() {
         if (cancelled) return;
         // Merge against the latest committed state (ref, not the effect
         // closure), so a mutation that landed mid-pull isn't clobbered.
-        const { merged, localOnly } = mergeCloudCollections(savedStateRef.current, cloud);
-        setSavedState(merged);
-        // Fire-and-forget uploads of items this device has that the account
-        // doesn't know about yet.
-        localOnly.forEach(({ kind, item, chapterScope }) => {
-          pushSavedItem(kind, item, { chapterScope }).catch(() => {});
-        });
+        // mergeAndApplyCloudCollections never deletes a local item.
+        mergeAndApplyCloudCollections(cloud);
         // Whether this device still sits on the untouched starter tab. Used
         // below to decide if a cloud position may safely be restored.
         const first = tabsRef.current[0];
@@ -920,7 +965,43 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authStatus, authUser?.id]);
+  }, [authStatus, authUser?.id, mergeAndApplyCloudCollections]);
+
+  // Auto-refresh saved items from the account so highlights, notes and
+  // bookmarks saved in another browser/device show up here without a reload.
+  // The merge is additive: local items are never removed, and anything the
+  // account is missing is uploaded back on the same pass.
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !authUser?.id) return undefined;
+    let cancelled = false;
+
+    async function runAutoSync() {
+      if (!cloudPullDoneRef.current || autoSyncInFlightRef.current) return;
+      autoSyncInFlightRef.current = true;
+      try {
+        const cloud = await pullUserData();
+        if (!cancelled && cloud) mergeAndApplyCloudCollections(cloud);
+      } catch {
+        // Transient/offline failure: keep the local copy and retry later.
+      } finally {
+        autoSyncInFlightRef.current = false;
+      }
+    }
+
+    const timer = window.setInterval(runAutoSync, CLOUD_SAVED_SYNC_INTERVAL_MS);
+    function handleFocus() { runAutoSync(); }
+    function handleVisibility() {
+      if (document.visibilityState === 'visible') runAutoSync();
+    }
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [authStatus, authUser?.id, cloudSyncTick, mergeAndApplyCloudCollections]);
 
   // Debounced reading-progress push: a signed-in user's current location
   // follows them across devices.
@@ -1812,11 +1893,7 @@ export default function App() {
       const mergedPlans = await pushPlanLibraryToCloud(plansRef.current);
       setPlans(mergedPlans);
       const cloud = await pullUserData();
-      const { merged: mergedSaved, localOnly } = mergeCloudCollections(savedStateRef.current, cloud);
-      setSavedState(mergedSaved);
-      localOnly.forEach(({ kind, item, chapterScope }) => {
-        pushSavedItem(kind, item, { chapterScope }).catch(() => {});
-      });
+      mergeAndApplyCloudCollections(cloud);
       try {
         const memoryResponse = await authRequest('/api/memory');
         const cloudState = memoryResponse?.memory?.data?.data;
@@ -2220,7 +2297,13 @@ export default function App() {
               onShowNotice={setReaderNotice}
             />
           ) : activePage === 'saved' ? (
-            <SavedPage savedCollections={savedCollections} onOpenLocation={openReaderAt} />
+            <SavedPage
+              savedCollections={savedCollections}
+              onOpenLocation={openReaderAt}
+              onSync={handleProfileSyncNow}
+              syncing={memoryBusy}
+              signedIn={Boolean(profileUser)}
+            />
           ) : activePage === 'notes' ? (
             <VerseNotesPage noteItems={savedCollections.noteItems} onOpenLocation={openReaderAt} />
           ) : activePage === 'blueprint' ? (
@@ -2338,12 +2421,22 @@ export default function App() {
               fontFamily={fontFamily}
               onFontFamily={setFontFamily}
               fontChoices={FONT_CHOICES}
+              readerTheme={readerTheme}
+              readerThemes={READER_THEME_OPTIONS}
+              onReaderTheme={setReaderTheme}
               activeVersion={activeVersion}
               versions={VERSIONS}
               onVersion={version => updateActiveTab({ version })}
               memoryStatus={memoryStatus}
               profileUser={profileUser}
               profileBusy={profileBusy}
+              onSync={handleProfileSyncNow}
+              syncing={memoryBusy}
+              signedIn={Boolean(profileUser)}
+              notificationPermission={getNotificationPermission()}
+              onEnableNotifications={handleEnableNotifications}
+              activeLocation={activeLocation}
+              onOpenReader={() => openReaderAt(activeLocation)}
               onExportMemory={handleExportMemory}
               onImportMemory={handleImportMemory}
               onSaveCloudMemory={handleSaveCloudMemory}

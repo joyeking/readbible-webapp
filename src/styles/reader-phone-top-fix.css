@@ -675,6 +675,15 @@
     color: rgba(243, 236, 227, 0.5) !important;
   }
 
+  /* Dark mode: the reader navs use the app's dark-gray surface colour
+     (#1c1f21), not the blue/green reading theme behind them. */
+  .app-root.page-reader.theme-dark .reader-top-chrome,
+  .app-root.page-reader.theme-dark .reader-top-chrome .reader-top-strip,
+  .app-root.page-reader.theme-dark .reader-tabs-bar,
+  .app-root.page-reader.theme-dark .reader-toolbar {
+    background: #1c1f21 !important;
+  }
+
   /* Reader palette: use the same values as desktop for every theme.
      Scoped to phones, and independent of the app's light/dark chrome mode so
      selecting a dark reading theme in light mode stays dark. */

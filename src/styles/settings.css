@@ -1,0 +1,206 @@
+/* Settings finishing layer: consistent two-column alignment, readable
+   controls and working status/action affordances. Nothing is removed here. */
+
+.settings-page-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.settings-page-header > div:first-child {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.settings-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  flex-wrap: wrap;
+}
+
+.settings-account-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 999px;
+  background: var(--chrome-card-strong);
+  color: var(--chrome-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.settings-account-state.is-online {
+  color: var(--chrome-accent);
+  border-color: color-mix(in srgb, var(--chrome-accent) 40%, var(--chrome-line) 60%);
+}
+
+.settings-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 999px;
+  background: var(--chrome-accent);
+  color: var(--button-primary-text, var(--chrome-text));
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.settings-sync-btn--small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.74rem;
+}
+
+.settings-sync-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.settings-sync-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-sync-btn .is-spinning {
+  animation: settings-sync-spin 0.9s linear infinite;
+}
+
+@keyframes settings-sync-spin {
+  to { transform: rotate(360deg); }
+}
+
+.settings-section-grid {
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  align-items: start;
+}
+
+.settings-section-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-section-header {
+  align-items: center;
+}
+
+.settings-section-body {
+  gap: 0;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 42%);
+  align-items: center;
+  gap: 14px;
+  padding-block: 12px;
+}
+
+.settings-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-row-copy strong {
+  font-size: 0.92rem;
+}
+
+.settings-row-copy span {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.settings-row-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.settings-row-control select {
+  width: 100%;
+  max-width: 100%;
+}
+
+.settings-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.settings-range-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settings-value-pill {
+  flex: 0 0 auto;
+  min-width: 46px;
+  padding: 5px 8px;
+  border: 1px solid var(--chrome-line);
+  border-radius: var(--radius-pill);
+  background: var(--chrome-card-strong);
+  color: var(--chrome-text);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.settings-static-pill {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.settings-action-pill {
+  cursor: pointer;
+  font: inherit;
+}
+
+.settings-action-pill:hover:not(:disabled) {
+  border-color: var(--chrome-accent);
+  color: var(--chrome-accent);
+}
+
+.settings-action-pill:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.settings-memory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.settings-memory-btn {
+  flex: 1 1 130px;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .settings-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .settings-row {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 8px;
+  }
+  .settings-row-control {
+    justify-content: flex-start;
+  }
+}

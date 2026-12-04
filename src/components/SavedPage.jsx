@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Bookmark, ExternalLink, Grid2X2, Heart, Highlighter } from 'lucide-react';
+import { Bookmark, ExternalLink, Grid2X2, Heart, Highlighter, RefreshCw } from 'lucide-react';
+import { getBookColor, getBookName } from '../data/catalog.js';
 
 function getSavedTime(item) {
   const value = item?.savedAt || item?.updatedAt || item?.createdAt;
@@ -83,7 +84,7 @@ function sortSavedItems(items, sortMode) {
   return nextItems.sort((a, b) => getSavedTime(b) - getSavedTime(a));
 }
 
-export default function SavedPage({ savedCollections, onOpenLocation }) {
+export default function SavedPage({ savedCollections, onOpenLocation, onSync, syncing = false, signedIn = false }) {
   const { bookmarkItems, highlightItems, lovedChapterItems = [] } = savedCollections;
   const totalSaved = bookmarkItems.length + highlightItems.length + lovedChapterItems.length;
   const [activeTab, setActiveTab] = useState('all');
@@ -130,38 +131,48 @@ export default function SavedPage({ savedCollections, onOpenLocation }) {
 
         <div className='saved-grid'>
           {items.length ? (
-            items.map(item => (
-              <article
-                key={item.key}
-                className={`saved-card saved-card-${kind}`}
-                style={{
-                  '--saved-accent': item.color || 'var(--chrome-accent)',
-                  '--saved-contrast': kind === 'highlights' ? getReadableTextColor(item.color) : undefined,
-                }}
-              >
-                <div className='saved-card-topline'>
-                  <span className='saved-type-chip'>
-                    <Icon size={12} aria-hidden='true' />
-                    {kind === 'highlights' ? 'Highlight' : kind === 'loved' ? 'Love' : 'Bookmark'}
-                  </span>
-                  {kind === 'highlights' ? (
-                    <span className='saved-highlight-color'>
-                      <span className='saved-color' style={{ background: item.color }} aria-hidden='true' />
-                      {getHighlightColorName(item.color)}
+            items.map(item => {
+              const bookValue = item.bookValue || item.book || '';
+              const cardColor = kind === 'highlights' ? item.color : getBookColor(bookValue);
+              return (
+                <article
+                  key={item.key}
+                  className={`saved-card saved-card-${kind}`}
+                  style={{
+                    '--saved-accent': cardColor || 'var(--chrome-accent)',
+                    '--saved-contrast': getReadableTextColor(cardColor),
+                    '--book-color': kind === 'highlights' ? undefined : cardColor,
+                  }}
+                >
+                  <div className='saved-card-topline'>
+                    <span className='saved-type-chip'>
+                      <Icon size={12} aria-hidden='true' />
+                      {kind === 'highlights' ? 'Highlight' : kind === 'loved' ? 'Love' : 'Bookmark'}
                     </span>
-                  ) : null}
-                </div>
-                <div className='saved-card-title'>{item.label}</div>
-                <p className='saved-card-subtitle'>{item.preview || 'Open this saved verse in the reader.'}</p>
-                <div className='saved-card-actions'>
-                  <span className='saved-card-date'>{formatSavedDate(item)}</span>
-                  <button type='button' className='saved-open-btn' onClick={() => onOpenLocation(item, { newTab: true })}>
-                    <ExternalLink size={12} aria-hidden='true' />
-                    Open
-                  </button>
-                </div>
-              </article>
-            ))
+                    {kind === 'highlights' ? (
+                      <span className='saved-highlight-color'>
+                        <span className='saved-color' style={{ background: item.color }} aria-hidden='true' />
+                        {getHighlightColorName(item.color)}
+                      </span>
+                    ) : (
+                      <span className='saved-book-color'>
+                        <span className='saved-color' style={{ background: cardColor }} aria-hidden='true' />
+                        {getBookName(bookValue)}
+                      </span>
+                    )}
+                  </div>
+                  <div className='saved-card-title'>{item.label}</div>
+                  <p className='saved-card-subtitle'>{item.preview || 'Open this saved verse in the reader.'}</p>
+                  <div className='saved-card-actions'>
+                    <span className='saved-card-date'>{formatSavedDate(item)}</span>
+                    <button type='button' className='saved-open-btn' onClick={() => onOpenLocation(item, { newTab: true })}>
+                      <ExternalLink size={12} aria-hidden='true' />
+                      Open
+                    </button>
+                  </div>
+                </article>
+              );
+            })
           ) : (
             <div className='saved-empty'>
               <Icon size={22} aria-hidden='true' />
@@ -187,9 +198,21 @@ export default function SavedPage({ savedCollections, onOpenLocation }) {
             <p>Keep important verses easy to return to without pulling focus away from reading.</p>
           </div>
         </div>
-        <div className='saved-hero-stat'>
-          <strong>{totalSaved}</strong>
-          <span>saved items</span>
+        <div className='saved-hero-actions'>
+          <button
+            type='button'
+            className='saved-sync-btn'
+            onClick={onSync}
+            disabled={!signedIn || syncing}
+            title={signedIn ? 'Sync saved items with your account' : 'Sign in to sync saved items'}
+          >
+            <RefreshCw size={14} className={syncing ? 'is-spinning' : ''} aria-hidden='true' />
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </button>
+          <div className='saved-hero-stat'>
+            <strong>{totalSaved}</strong>
+            <span>saved items</span>
+          </div>
         </div>
       </header>
 
@@ -197,9 +220,9 @@ export default function SavedPage({ savedCollections, onOpenLocation }) {
         <div className='saved-tabs' role='tablist' aria-label='Saved item type'>
           {[
             ['all', 'All'],
-            ['loved', 'Love'],
-            ['bookmarks', 'Bookmarks'],
             ['highlights', 'Highlights'],
+            ['bookmarks', 'Bookmarks'],
+            ['loved', 'Love'],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -219,9 +242,9 @@ export default function SavedPage({ savedCollections, onOpenLocation }) {
             <span>Type</span>
             <select value={typeFilter} onChange={event => setTypeFilter(event.target.value)} disabled={activeTab !== 'all'}>
               <option value='all'>All Types</option>
-              <option value='loved'>Loved Chapters</option>
-              <option value='bookmarks'>Bookmarks</option>
               <option value='highlights'>Highlights</option>
+              <option value='bookmarks'>Bookmarks</option>
+              <option value='loved'>Loved Chapters</option>
             </select>
           </label>
           <label className='saved-filter-select'>
@@ -245,14 +268,14 @@ export default function SavedPage({ savedCollections, onOpenLocation }) {
         </div>
       </div>
 
+      {visibleType === 'all' || visibleType === 'highlights'
+        ? renderGroup('Highlights', 'Highlighted verses across your reading.', visibleHighlights, 'No highlights saved yet.', 'highlights', Highlighter)
+        : null}
       {visibleType === 'all' || visibleType === 'bookmarks'
         ? renderGroup('Bookmarks', 'Saved verses you marked for later.', visibleBookmarks, 'No bookmarks saved yet.', 'bookmarks', Bookmark)
         : null}
       {visibleType === 'all' || visibleType === 'loved'
         ? renderGroup('Loved Chapters', 'Whole chapters you loved for later reading.', visibleLovedChapters, 'No loved chapters saved yet.', 'loved', Heart)
-        : null}
-      {visibleType === 'all' || visibleType === 'highlights'
-        ? renderGroup('Highlights', 'Highlighted verses across your reading.', visibleHighlights, 'No highlights saved yet.', 'highlights', Highlighter)
         : null}
     </div>
   );
