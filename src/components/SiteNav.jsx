@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { LogIn, Menu, Moon, Sun, UserPlus, UserRound, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
+import { useReaderChromeStore } from '../stores/readerChromeStore';
 
 /**
  * The landing page navigation, shared with every page of the web app so the
@@ -20,7 +21,7 @@ const NAV_LINKS = [
   { id: 'help', label: 'Help', to: appPaths.help, action: 'help' },
 ];
 
-// The phone menu mirrors the numbered desktop sidebar so navigation reads
+// The phone menu mirrors the desktop sidebar labels so navigation reads
 // identically on every screen size.
 const MOBILE_NAV_ITEMS = [
   { id: 'home', label: 'Home', to: appPaths.home },
@@ -44,39 +45,103 @@ export default function SiteNav({
   activePanel = '',
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const chromeLocked = useReaderChromeStore(state => state.locked);
+  const resetChromeLock = useReaderChromeStore(state => state.reset);
+  const chromeLockedRef = useRef(false);
+  const wasLockedRef = useRef(false);
+  const profileRef = useRef(null);
+  const signedIn = accountLabel !== 'Sign In' && accountLabel !== 'Sign in' && accountLabel !== 'Account';
+
+  // A locked reader keeps the nav out of the way even when scrolling back up.
+  // Unlocking restores the normal scroll-driven behaviour immediately.
+  useEffect(() => {
+    chromeLockedRef.current = chromeLocked;
+    if (chromeLocked) {
+      setHidden(true);
+    } else if (wasLockedRef.current) {
+      setHidden(false);
+    }
+    wasLockedRef.current = chromeLocked;
+  }, [chromeLocked]);
 
   // On the phone the nav gives way to the text while reading: it slides away
   // on scroll-down and returns on scroll-up. Capture listens on the reader's
   // own scroll container as well as the window.
   useEffect(() => {
     let last = 0;
-    function onScroll(event) {
-      // In split view there are two scrollable panes. Follow whichever pane
-      // is actually scrolling so the nav returns on scroll-up in either one.
+    let frame = 0;
+    let latestTarget = null;
+
+    function update() {
+      frame = 0;
+      // One layout read per frame, not one per scroll event: scrollHeight and
+      // clientHeight are synchronous layout reads and were the main cause of
+      // jank while the reader scroller moved.
       const panes = Array.from(document.querySelectorAll('.reader-verse-list, .reader-split-verse-list'))
         .filter(node => node.scrollHeight > node.clientHeight + 8);
       let current = window.scrollY;
-      if (event?.target && panes.includes(event.target)) {
-        current = event.target.scrollTop;
+      if (latestTarget && panes.includes(latestTarget)) {
+        current = latestTarget.scrollTop;
       } else if (panes.length) {
         current = Math.max(...panes.map(node => node.scrollTop));
       }
-      if (current < 24) {
-        setHidden(false);
+      latestTarget = null;
+      let next = null;
+      if (chromeLockedRef.current) {
+        next = true;
+      } else if (current < 24) {
+        next = false;
       } else if (current > last + 4) {
-        setHidden(true);
+        next = true;
       } else if (current < last - 4) {
-        setHidden(false);
+        next = false;
       }
       last = current;
+      if (next !== null) {
+        setHidden(previous => (previous === next ? previous : next));
+      }
     }
-    window.addEventListener('scroll', onScroll, true);
-    return () => window.removeEventListener('scroll', onScroll, true);
+
+    function onScroll(event) {
+      latestTarget = event?.target || null;
+      if (!frame) {
+        frame = window.requestAnimationFrame(update);
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      if (frame) {
+        window.cancelAnimationFrame(frame);
+      }
+    };
   }, []);
+
+  // Close the account popover on an outside click or Escape.
+  useEffect(() => {
+    if (!profileOpen) return undefined;
+    function onPointerDown(event) {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    }
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setProfileOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileOpen]);
 
   function handleNavigate(action) {
     setMenuOpen(false);
+    resetChromeLock();
     setHidden(false);
     onNavigate?.(action);
   }
@@ -116,9 +181,41 @@ export default function SiteNav({
           >
             {themeMode === 'dark' ? <Sun size={18} aria-hidden='true' /> : <Moon size={18} aria-hidden='true' />}
           </button>
-          <button type='button' className='landing-btn landing-btn--ghost' onClick={onOpenSignIn}>
-            {accountLabel}
-          </button>
+          <div className='landing-profile' ref={profileRef}>
+            <button
+              type='button'
+              className='landing-icon-btn landing-profile__btn'
+              onClick={() => setProfileOpen(open => !open)}
+              aria-haspopup='menu'
+              aria-expanded={profileOpen}
+              aria-label={signedIn ? `Account: ${accountLabel}` : 'Account'}
+              title={signedIn ? accountLabel : 'Account'}
+            >
+              <UserRound size={18} aria-hidden='true' />
+            </button>
+            {profileOpen ? (
+              <div className='landing-profile__menu' role='menu' aria-label='Account options'>
+                {signedIn ? <p className='landing-profile__name'>{accountLabel}</p> : null}
+                {signedIn ? (
+                  <button type='button' role='menuitem' onClick={() => { setProfileOpen(false); onOpenSignIn?.('login'); }}>
+                    <UserRound size={15} aria-hidden='true' />
+                    View account
+                  </button>
+                ) : (
+                  <>
+                    <button type='button' role='menuitem' onClick={() => { setProfileOpen(false); onOpenSignIn?.('login'); }}>
+                      <LogIn size={15} aria-hidden='true' />
+                      Sign in
+                    </button>
+                    <button type='button' role='menuitem' onClick={() => { setProfileOpen(false); onOpenSignIn?.('signup'); }}>
+                      <UserPlus size={15} aria-hidden='true' />
+                      Create account
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
           <button
             type='button'
             className='landing-icon-btn landing-nav__toggle'
@@ -133,14 +230,13 @@ export default function SiteNav({
 
       {menuOpen ? (
         <div className='landing-nav__sheet site-nav__sheet'>
-          {MOBILE_NAV_ITEMS.map((item, index) => (
+          {MOBILE_NAV_ITEMS.map(item => (
             <Link
               key={item.id}
               to={item.to}
               className={activePanel === item.id ? 'is-active' : undefined}
               onClick={() => handleNavigate(item.id)}
             >
-              <span className='site-nav__num' aria-hidden='true'>{String(index + 1).padStart(2, '0')}</span>
               {item.label}
             </Link>
           ))}

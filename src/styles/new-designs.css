@@ -724,13 +724,6 @@ body.theme-light {
     color: var(--lg-active, #0f766e);
     font-weight: 600;
   }
-  .site-nav__num {
-    flex: 0 0 24px;
-    font-family: var(--lg-serif, Georgia, serif);
-    font-size: 13px;
-    letter-spacing: 0.16em;
-    opacity: 0.72;
-  }
 }
 
 /* Phone-only access to the new split-view design. */
@@ -835,7 +828,7 @@ body.theme-light {
 /* ------------------------------------------------------------------ */
 /* Final fixes: only the main nav hides; the reader bar stays put      */
 /* ------------------------------------------------------------------ */
-.site-nav { transition: transform 0.24s ease; }
+.site-nav { transition: transform 0.34s ease; }
 .site-nav--hidden { transform: translateY(-110%) !important; }
 
 /* Defeat the legacy clean-reading behaviour that disappears the
@@ -882,6 +875,13 @@ body.theme-light {
   padding-top: 8px !important;
 }
 
+/* The chapter rail stays visible, but follows the nav up and down so its
+   top edge keeps lining up with the reading box. */
+.site-nav--hidden ~ .app-shell .reader-tabs-bar {
+  top: 60px !important;
+  height: calc(100vh - 60px) !important;
+}
+
 /* ------------------------------------------------------------------ */
 /* Split mode: bound both panes to the viewport so each scrolls        */
 /* ------------------------------------------------------------------ */
@@ -916,10 +916,6 @@ body.theme-light {
 }
 .app-root.page-reader .reader-layout.is-split > .reader-panel {
   border-radius: 24px 0 0 24px !important;
-}
-.site-nav--hidden ~ .app-shell .reader-tabs-bar {
-  top: 60px !important;
-  height: calc(100vh - 60px) !important;
 }
 
 /* The rail is decorative except for its controls: never let its surface

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
-import { VERSIONS, parseReference } from '../data/catalog.js';
+import { VERSIONS, getBookByValue, parseReference } from '../data/catalog.js';
 import { fetchDailyVerse, loadChapterResult } from '../data/scripture.js';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
 
@@ -32,6 +32,26 @@ import readBibleLogo from '../assets/read_bible_icon_production.png';
  */
 
 const BRAND_LINE = 'A quiet place in the Word';
+
+// The landing page mirrors the chapters the reader has actually opened. A
+// small canonical set fills the list when there is no history yet, so the
+// "Currently reading" section always shows at least five chapters.
+const CURRENTLY_READING_MIN = 10;
+const CURRENTLY_READING_MAX = 12;
+const CURRENTLY_READING_FALLBACK = [
+  { bookValue: 'Joh', chapter: 1, verse: 1 },
+  { bookValue: 'Ps', chapter: 23, verse: 1 },
+  { bookValue: 'Pro', chapter: 3, verse: 1 },
+  { bookValue: 'Gen', chapter: 1, verse: 1 },
+  { bookValue: 'Rom', chapter: 8, verse: 1 },
+  { bookValue: 'Mat', chapter: 6, verse: 1 },
+  { bookValue: 'Luk', chapter: 4, verse: 1 },
+  { bookValue: 'Act', chapter: 2, verse: 1 },
+  { bookValue: 'Eph', chapter: 2, verse: 1 },
+  { bookValue: 'Php', chapter: 4, verse: 1 },
+  { bookValue: 'Jas', chapter: 1, verse: 1 },
+  { bookValue: '1Pe', chapter: 1, verse: 1 },
+];
 
 // Nav items are real app routes, rendered as router <Link>s so the URL and
 // the app's route effect stay in sync (no callback-only navigation).
@@ -99,6 +119,7 @@ export default function LandingPage({
   onOpenSignIn,
   isSignedIn,
   accountName,
+  recentLocations,
 }) {
   // The landing page is a standalone surface, so start at the top on mount.
   useEffect(() => {
@@ -118,6 +139,7 @@ export default function LandingPage({
           downloadLinks={downloadLinks}
           onDownload={onDownload}
         />
+        <LandingCurrentlyReading recentLocations={recentLocations} onReadVerse={onReadVerse} />
         <LandingFeatures />
         <LandingReader dailyVerse={dailyVerse} />
         <LandingRhythm onOpenPlans={onOpenPlans} onStartReading={onStartReading} />
@@ -356,6 +378,70 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
           Read freely, online, without distraction.
         </p>
       </div>
+    </section>
+  );
+}
+
+
+function getCurrentlyReadingChapters(recentLocations) {
+  const seen = new Set();
+  const chapters = [];
+
+  function add(entry) {
+    const book = getBookByValue(entry?.bookValue);
+    if (!book) return;
+    const chapter = Math.max(1, Math.min(book.total, parseInt(entry.chapter, 10) || 1));
+    const key = `${book.value}:${chapter}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    chapters.push({
+      key,
+      bookValue: book.value,
+      bookName: book.name,
+      chapter,
+      verse: Math.max(1, parseInt(entry.verse, 10) || 1),
+      fromHistory: Boolean(entry.fromHistory),
+    });
+  }
+
+  (Array.isArray(recentLocations) ? recentLocations : []).forEach(entry => add({ ...entry, fromHistory: true }));
+  CURRENTLY_READING_FALLBACK.forEach(entry => {
+    if (chapters.length < CURRENTLY_READING_MIN) add(entry);
+  });
+  return chapters.slice(0, CURRENTLY_READING_MAX);
+}
+
+function LandingCurrentlyReading({ recentLocations, onReadVerse }) {
+  const chapters = useMemo(() => getCurrentlyReadingChapters(recentLocations), [recentLocations]);
+
+  return (
+    <section className='landing-currently-reading' id='landing-currently-reading' aria-label='Currently reading'>
+      <header className='landing-section-head'>
+        <p className='landing-eyebrow'>Currently reading</p>
+        <h2>Right where you left off.</h2>
+      </header>
+
+      <ol className='landing-currently-reading__list'>
+        {chapters.map(chapter => (
+          <li key={chapter.key}>
+            <button
+              type='button'
+              className='landing-currently-reading__row'
+              onClick={() => onReadVerse?.({
+                bookValue: chapter.bookValue,
+                chapter: chapter.chapter,
+                verse: chapter.verse,
+              })}
+              aria-label={`Read ${chapter.bookName} ${chapter.chapter}:${chapter.verse}`}
+            >
+              <span className='landing-currently-reading__ref'>
+                {chapter.bookName} {chapter.chapter}:{chapter.verse}
+              </span>
+              <ArrowRight size={16} aria-hidden='true' />
+            </button>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

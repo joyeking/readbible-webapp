@@ -70,3 +70,152 @@
 .reader-tab-book-menu {
   z-index: 2600 !important;
 }
+/* ------------------------------------------------------------------ */
+/* Reader refinements: chapter flip feel, always-visible chapter actions, */
+/* tappable custom highlight colour, and tabs travelling with the nav.   */
+/* ------------------------------------------------------------------ */
+
+/* One smooth, subtle flip whenever the chapter or translation changes. */
+@keyframes reader-chapter-flip-in {
+  from { opacity: 0; transform: translateX(18px) translateY(4px); }
+  to   { opacity: 1; transform: translateX(0) translateY(0); }
+}
+
+.app-root.page-reader .reader-phone-content {
+  animation: reader-chapter-flip-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+}
+
+@media (max-width: 720px) {
+  .app-root.page-reader .reader-mobile-chapter-title-head { cursor: default !important; }
+
+  /* Love / Bookmark / Note stay visible next to the chapter title. A softer
+     tone in both themes keeps them from shouting over the verse text. */
+  .app-root.page-reader .reader-chapter-float-btn {
+    background: color-mix(in srgb, var(--chrome-card) 88%, var(--chrome-text) 12%) !important;
+    color: color-mix(in srgb, var(--chrome-muted) 70%, var(--chrome-text) 30%) !important;
+    border-color: color-mix(in srgb, var(--chrome-line) 78%, var(--chrome-text) 22%) !important;
+    opacity: 0.92 !important;
+  }
+  .app-root.page-reader .reader-chapter-float-btn.is-active {
+    background: color-mix(in srgb, var(--chrome-accent) 22%, var(--chrome-card)) !important;
+    border-color: color-mix(in srgb, var(--chrome-accent) 38%, var(--chrome-line)) !important;
+    color: color-mix(in srgb, var(--chrome-accent) 72%, var(--chrome-text)) !important;
+    opacity: 1 !important;
+  }
+  .app-root.page-reader .reader-chapter-float-btn:hover,
+  .app-root.page-reader .reader-chapter-float-btn:focus-visible {
+    background: color-mix(in srgb, var(--chrome-accent) 16%, var(--chrome-card)) !important;
+    color: color-mix(in srgb, var(--chrome-accent) 80%, var(--chrome-text)) !important;
+  }
+
+  /* The chapter note panel is portaled out of the scrolling text so it can
+     never be clipped or pushed off-screen; keep it centred in the viewport. */
+  .app-root.page-reader .reader-chapter-note-panel {
+    left: 12px !important;
+    right: 12px !important;
+    width: calc(100vw - 24px) !important;
+    max-width: none !important;
+    max-height: min(52dvh, 420px) !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    border-radius: 18px !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32) !important;
+    overflow: auto !important;
+  }
+  .app-root.page-reader .reader-chapter-note-field textarea {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  /* The chapter-note label inherits the reader text colour, which can be
+     almost black on the dark note panel; use the panel's own text colour. */
+  .app-root.page-reader .reader-chapter-note-field span {
+    color: color-mix(in srgb, var(--reader-control-text) 80%, transparent) !important;
+  }
+
+  /* Footer action buttons are forced to 100% width on phones; keep the note
+     panel's own buttons compact so they cannot overflow the panel. */
+  .app-root.page-reader .reader-chapter-note-actions .reader-chapter-action-btn {
+    width: auto !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* Tabs travel with the main nav. Layout properties jump instantly:
+     animating top/height/max-height recalculated layout on every frame of
+     the slide, which made scrolling feel slow. Only opacity fades. */
+  .app-root.page-reader .reader-top-chrome,
+  .app-root.page-reader .reader-top-strip,
+  .app-root.page-reader .reader-layout {
+    transition: opacity 0.2s ease !important;
+  }
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-top-chrome {
+    top: env(safe-area-inset-top) !important;
+  }
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-top-strip {
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    opacity: 0 !important;
+    border-bottom: 0 !important;
+  }
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-layout {
+    top: calc(var(--phone-reader-tools-height) + env(safe-area-inset-top) + 1px) !important;
+  }
+}
+
+/* Desktop: only the main nav hides on scroll. The chapter rail and its
+   toolbar stay put; the slide-away behaviour is phone-only (below). */
+@media (min-width: 721px) {
+  .site-nav--hidden ~ .app-shell .reader-top-chrome {
+    transition: none !important;
+  }
+}
+
+/* Custom highlight colour: the real colour input sits over the rainbow dot,
+   so a normal tap opens the platform picker on touch devices. */
+.app-root.page-reader .highlight-dot-custom-wrap {
+  position: relative !important;
+  display: inline-flex !important;
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+}
+.app-root.page-reader .reader-custom-color-input {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  z-index: 1 !important;
+}
+
+
+/* Scroll performance: do not re-blur large fixed layers over moving text. */
+.app-root.page-reader .site-nav,
+.app-root.page-reader .reader-toolbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.app-root.page-reader .site-nav {
+  background: var(--chrome-bg) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-root.page-reader .reader-phone-content {
+    animation: none !important;
+  }
+  .app-root.page-reader .reader-top-chrome,
+  .app-root.page-reader .reader-top-strip,
+  .app-root.page-reader .reader-layout,
+  .app-root.page-reader .reader-tabs-bar {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -14,8 +14,9 @@
    contain many phone overrides that would otherwise win by source order.
    ================================================================== */
 
-/* Phone-only nav control: never rendered outside the phone layout. */
-.reader-phone-version { display: none; }
+/* Phone-only controls: never rendered outside the phone layout. */
+.reader-phone-version,
+.reader-phone-lock-btn { display: none; }
 
 @media (max-width: 720px) {
   :root {
@@ -693,4 +694,48 @@
   .app-root.page-reader.reader-theme-soft-sand { --reader-bg: #D0BB9F !important; }
   .app-root.page-reader.reader-theme-muted-sage { --reader-bg: #D0D0AF !important; }
 
+  /* --- Lock the scrolled-away nav / tabs in place ------------------- */
+  /* The control appears only once the chrome has slid away (or while it is
+     already locked), so it never clutters the normal reading view. */
+  .app-root.page-reader .reader-phone-lock-btn {
+    display: none !important;
+    position: fixed;
+    right: 12px;
+    /* Sit above the fixed chapter footer (58px + 10px gap). */
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    z-index: 900;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--chrome-line);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--chrome-bg) 92%, transparent);
+    color: var(--chrome-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .site-nav--hidden ~ .app-shell .reader-phone-lock-btn,
+  .app-root.page-reader .reader-phone-lock-btn.is-locked {
+    display: inline-flex !important;
+  }
+  .app-root.page-reader .reader-phone-lock-btn.is-locked {
+    border-color: var(--chrome-accent);
+    background: color-mix(in srgb, var(--chrome-accent) 16%, var(--chrome-bg));
+    color: var(--chrome-accent);
+    /* While locked the control recedes; scrolling up brings it back so the
+       reader can release the lock without the nav returning. */
+    opacity: 0.18 !important;
+    pointer-events: none !important;
+    transition: opacity 0.22s ease;
+  }
+  .app-root.page-reader .reader-workspace.reader-clean-chrome-visible .reader-phone-lock-btn.is-locked {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
 }

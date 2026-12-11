@@ -303,6 +303,77 @@ export function createLocationKey(location) {
   return `${location.version}:${location.bookValue}:${location.chapter}:${location.verse}`;
 }
 
+function sameBook(a, b) {
+  if (!a || !b) return false;
+  const av = String(a).toLowerCase();
+  const bv = String(b).toLowerCase();
+  if (av === bv) return true;
+  const aBook = BOOKS.find(book => book.value.toLowerCase() === av || book.name.toLowerCase() === av);
+  const bBook = BOOKS.find(book => book.value.toLowerCase() === bv || book.name.toLowerCase() === bv);
+  return Boolean(aBook && bBook && aBook.value === bBook.value);
+}
+
+function sameVersion(a, b) {
+  if (!a || !b) return false;
+  const av = String(a).toLowerCase();
+  const bv = String(b).toLowerCase();
+  if (av === bv) return true;
+  const aVersion = VERSIONS.find(version =>
+    version.value.toLowerCase() === av ||
+    version.name.toLowerCase() === av ||
+    String(version.label || '').toLowerCase() === av,
+  );
+  const bVersion = VERSIONS.find(version =>
+    version.value.toLowerCase() === bv ||
+    version.name.toLowerCase() === bv ||
+    String(version.label || '').toLowerCase() === bv,
+  );
+  return Boolean(aVersion && bVersion && aVersion.value === bVersion.value);
+}
+
+/**
+ * Find a saved item for a reading position. Exact keys are checked first, then
+ * a tolerant match by book/chapter/verse/version. Cloud and desktop items can
+ * arrive with a full translation name or book name instead of the app's short
+ * values; without this they show on the Saved page but never on the verses.
+ */
+export function findSavedItem(collection, location, { chapterScope = false } = {}) {
+  if (!collection) return null;
+  const exactKey = chapterScope
+    ? `${location.version}:${location.bookValue}:${location.chapter}:chapter`
+    : createLocationKey(location);
+  if (collection[exactKey]) return collection[exactKey];
+
+  const chapter = Number(location.chapter);
+  const verse = Number(location.verse);
+  for (const item of Object.values(collection)) {
+    if (Number(item.chapter) !== chapter) continue;
+    if (chapterScope) {
+      // Chapter-scope items use verse 0 in the API and verse 1 in local state.
+      if (item.verse !== 0 && item.verse !== 1) continue;
+    } else if (Number(item.verse) !== verse) {
+      continue;
+    }
+    if (!sameBook(item.bookValue, location.bookValue)) continue;
+    if (!sameVersion(item.version, location.version)) continue;
+    return item;
+  }
+  // A verse reference is the same in every translation. If nothing was saved
+  // for the exact translation, show the item saved for that book/chapter/verse
+  // in another one instead of hiding it from the reading page.
+  for (const item of Object.values(collection)) {
+    if (Number(item.chapter) !== chapter) continue;
+    if (chapterScope) {
+      if (item.verse !== 0 && item.verse !== 1) continue;
+    } else if (Number(item.verse) !== verse) {
+      continue;
+    }
+    if (!sameBook(item.bookValue, location.bookValue)) continue;
+    return item;
+  }
+  return null;
+}
+
 export function getLocationLabel(location) {
   const book = getBookByValue(location.bookValue);
   return `${book.name} ${location.chapter}:${location.verse}`;

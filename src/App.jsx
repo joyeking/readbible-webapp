@@ -43,6 +43,7 @@ import { LIBRARY_CATALOG } from './data/libraryCatalog.js';
 import { BLUEPRINT_SECTIONS } from './data/blueprint.js';
 import { appPaths } from './routes/paths';
 import { useReadingStore } from './stores/readingStore';
+import { useReaderChromeStore } from './stores/readerChromeStore';
 import { useAuthStore } from './stores/authStore';
 import { authRequest, getDesktopDownloadLinks } from './lib/authClient.js';
 import { approveOAuthAuthorization, getOAuthAuthorizationDetails } from './lib/oauthClient';
@@ -299,6 +300,16 @@ function getAccountAvatarUrl(profileUser) {
   return typeof url === 'string' && url ? url : '';
 }
 
+function getChristWordsColor(backgroundColor) {
+  const hex = String(backgroundColor || '').replace('#', '');
+  if (hex.length !== 6) return '#b3261e';
+  const red = parseInt(hex.slice(0, 2), 16);
+  const green = parseInt(hex.slice(2, 4), 16);
+  const blue = parseInt(hex.slice(4, 6), 16);
+  const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+  return luminance < 0.45 ? '#ff8a80' : '#b3261e';
+}
+
 function getMutedReaderColor(textColor) {
   const hex = String(textColor || '').replace('#', '');
   if (hex.length !== 6) {
@@ -323,6 +334,7 @@ export default function App() {
   const routerLocation = useLocation();
   const navigate = useNavigate();
   const setReadingStoreTabs = useReadingStore(state => state.setTabs);
+  const resetReaderChrome = useReaderChromeStore(state => state.reset);
   const authStatus = useAuthStore(state => state.status);
   const authUser = useAuthStore(state => state.user);
   const authBusy = useAuthStore(state => state.busy);
@@ -775,6 +787,12 @@ export default function App() {
   useEffect(() => {
     persistWebState(memoryPayload);
   }, [memoryPayload]);
+
+  // Leaving the reader clears a pinned-hidden nav lock so the next reading
+  // session starts with the normal scroll-driven behaviour.
+  useEffect(() => {
+    resetReaderChrome();
+  }, [activePage, resetReaderChrome]);
 
   // Recently-read memory: every book/chapter/verse the reader lands on is
   // moved to the front of a capped list (most recent first, no duplicates).
@@ -2037,6 +2055,7 @@ export default function App() {
           onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
           onStartReading={() => openReaderAt(activeLocation)}
           onReadVerse={location => openReaderAt(location)}
+          recentLocations={recentLocations}
           onOpenPlans={() => handleSidebarAction('plans')}
           onDownload={handleDesktopDownload}
           onOpenPrayer={() => handleSidebarAction('prayerList')}
@@ -2061,6 +2080,7 @@ export default function App() {
         '--reader-bg': activeReaderTheme.background,
         '--reader-text': activeReaderTheme.text,
         '--reader-muted': getMutedReaderColor(activeReaderTheme.text),
+        '--reader-christ-color': getChristWordsColor(activeReaderTheme.background),
         '--reader-weight': activeReaderTheme.weight,
       }}
     >

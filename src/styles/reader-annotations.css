@@ -1,0 +1,60 @@
+/* Final reader annotation layer: red-letter words of Christ, verse
+   underlines, and the left-aligned scrollable verse action strip.
+   Imported last in main.tsx so it wins over the legacy reader CSS. */
+
+.app-root.page-reader .reader-christ-words {
+  color: var(--reader-christ-color, #b3261e);
+}
+
+.app-root.page-reader .reader-underline {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.app-root.page-reader .reader-verse-status-btn.is-underlined {
+  color: var(--reader-christ-color, #b3261e);
+}
+
+/* Keep the action strip anchored to the left edge of the verse. When all the
+   actions do not fit, the strip scrolls horizontally instead of wrapping or
+   drifting to the right. */
+.app-root.page-reader .reader-verse-tools {
+  justify-self: start !important;
+  align-items: flex-start !important;
+}
+
+.app-root.page-reader .reader-inline-toolbar {
+  justify-content: flex-start !important;
+  overflow-x: auto !important;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-root.page-reader .reader-inline-toolbar .reader-action-btn {
+  flex: 0 0 auto;
+}
+
+/* Palette dots: one tidy, left-aligned row that wraps only when necessary. */
+.app-root.page-reader .reader-highlight-palette {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.app-root.page-reader .reader-highlight-palette .highlight-dot {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 720px) {
+  .app-root.page-reader .reader-inline-toolbar {
+    width: 100% !important;
+    max-width: 100% !important;
+    justify-content: flex-start !important;
+    padding-right: 24px !important;
+  }
+
+  .app-root.page-reader .reader-inline-toolbar .reader-action-btn {
+    min-height: 34px !important;
+  }
+}

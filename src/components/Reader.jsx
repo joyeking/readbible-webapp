@@ -9,6 +9,8 @@ import {
   ChevronRight,
   Columns2,
   Heart,
+  Lock,
+  LockOpen,
   Minus,
   Moon,
   MoreHorizontal,
@@ -23,11 +25,14 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { HIGHLIGHT_COLORS, createLocationKey, sortVersionsForMenu } from '../data/catalog.js';
+import { createLocationKey, sortVersionsForMenu } from '../data/catalog.js';
+import { loadHighlightColors, recordHighlightColor, subscribeHighlightColors } from '../lib/highlightColors.js';
+import { loadUnderlines, setVerseUnderlines, subscribeUnderlines } from '../lib/verseUnderlines.js';
 import { createPortal } from 'react-dom';
 import { loadChapterResult, searchBible } from '../data/scripture.js';
 import { ReaderNavigation } from './bible/ReaderNavigation';
 import { VerseItem } from './bible/VerseItem';
+import { useReaderChromeStore } from '../stores/readerChromeStore';
 
 function getReadableTextColor(backgroundHex) {
   const hex = String(backgroundHex || '').replace('#', '');
@@ -119,6 +124,8 @@ export default function Reader({
   onDesktopDownload,
   onOpenSettings,
 }) {
+  const chromeLocked = useReaderChromeStore(state => state.locked);
+  const toggleChromeLock = useReaderChromeStore(state => state.toggleLocked);
   const verseRefs = useRef({});
   const speechRef = useRef(null);
   const skipHistoryCaptureRef = useRef(false);
@@ -167,6 +174,8 @@ export default function Reader({
   const [tabBookMenuOpenFor, setTabBookMenuOpenFor] = useState(null);
   const [tabBookMenuAnchor, setTabBookMenuAnchor] = useState(null);
   const [highlightPaletteOpen, setHighlightPaletteOpen] = useState(false);
+  const [highlightColors, setHighlightColors] = useState(() => loadHighlightColors());
+  const [underlines, setUnderlines] = useState(() => loadUnderlines());
   const [audioPlaying, setAudioPlaying] = useState(false);
   // New design: split view (side-by-side translations).
   const [splitView, setSplitView] = useState(false);
@@ -280,6 +289,9 @@ export default function Reader({
     setChapterMoreOpen(false);
     setHighlightPaletteOpen(false);
   }, [activeTab.bookValue, activeTab.chapter, activeTab.version]);
+
+  useEffect(() => subscribeHighlightColors(setHighlightColors), []);
+  useEffect(() => subscribeUnderlines(setUnderlines), []);
 
   useEffect(() => {
     setNoteDraft(selectedKey ? notes[selectedKey]?.text || '' : '');
@@ -729,6 +741,14 @@ export default function Reader({
   const canGoForward = readerHistoryState.index < readerHistoryState.items.length - 1;
   const readerChapterActionsHidden = false;
 
+  function handleToggleChromeLock() {
+    const next = !chromeLocked;
+    toggleChromeLock();
+    onShowNotice(next
+      ? 'Navigation locked hidden. Tap the lock again to bring it back.'
+      : 'Navigation will follow your scrolling again.');
+  }
+
   function handleToggleSplitView() {
     const next = !splitView;
     const other = tabs.find(tab => tab.id !== activeTab.id);
@@ -796,6 +816,18 @@ export default function Reader({
       >
         <Columns2 size={18} aria-hidden='true' />
         <span>{splitView ? 'Exit split' : 'Split view'}</span>
+      </button>
+
+      <button
+        type='button'
+        className={`reader-phone-lock-btn ${chromeLocked ? 'is-locked' : ''}`}
+        onClick={handleToggleChromeLock}
+        aria-pressed={chromeLocked}
+        aria-label={chromeLocked ? 'Unlock reading navigation' : 'Lock reading navigation hidden'}
+        title={chromeLocked ? 'Unlock navigation' : 'Keep navigation hidden while reading'}
+      >
+        {chromeLocked ? <LockOpen size={17} aria-hidden='true' /> : <Lock size={17} aria-hidden='true' />}
+        <span>{chromeLocked ? 'Unlock' : 'Lock reading'}</span>
       </button>
 
       <div
@@ -1206,7 +1238,8 @@ export default function Reader({
                     isSelected={isSelected}
                     isBookmarked={isBookmarked}
                     highlight={highlight}
-                    highlightColors={HIGHLIGHT_COLORS}
+                    highlightColors={highlightColors}
+                    underlines={underlines[key]}
                     note={note}
                     noteDraft={noteDraft}
                     noteEditorOpen={noteEditorOpen}
@@ -1224,8 +1257,13 @@ export default function Reader({
                     }}
                     onHighlight={(targetLocation, color) => {
                       onHighlight(targetLocation, color);
+                      if (color) recordHighlightColor(color);
                       onShowNotice(color ? 'Verse highlighted and saved.' : 'Highlight removed.');
                       setHighlightPaletteOpen(false);
+                    }}
+                    onUnderline={(targetLocation, ranges) => {
+                      setVerseUnderlines(createLocationKey(targetLocation), ranges);
+                      onShowNotice(ranges ? 'Text underlined and saved.' : 'Underline removed.');
                     }}
                     onBookmark={handleBookmarkVerse}
                     onToggleNoteEditor={() => {

@@ -169,6 +169,60 @@
   background: var(--lg-inset);
 }
 
+/* Account control: one quiet icon beside the theme toggle. The menu uses the
+   same surface, borders and accent as the rest of the landing page. */
+.landing-profile {
+  position: relative;
+  display: inline-flex;
+}
+
+.landing-profile__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  min-width: 184px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-border);
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgb(0 0 0 / 28%);
+}
+
+.landing-profile__name {
+  margin: 0 0 4px;
+  padding: 8px 10px 9px;
+  border-bottom: 1px solid var(--lg-border);
+  color: var(--lg-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.landing-profile__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lg-text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.landing-profile__menu button:hover,
+.landing-profile__menu button:focus-visible {
+  background: var(--lg-inset);
+  color: var(--lg-active);
+}
+
 /* -------------------------------------------------------------- Typography */
 .landing-eyebrow {
   font-size: 11px;
@@ -927,6 +981,15 @@
   .landing-nav__inner,
   .landing-footer {
     width: min(100% - 36px, 1240px);
+  }
+
+  .landing-nav__actions {
+    gap: 6px;
+  }
+
+  .landing-nav__actions .landing-icon-btn {
+    width: 34px;
+    height: 34px;
   }
 
   .landing-hero {

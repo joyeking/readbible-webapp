@@ -15,6 +15,9 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         persistSession: true,
+        // Token refresh is required for cloud sync on a device that stays
+        // signed in for more than an hour. The sign-in reload loop was fixed
+        // by the OAuth redirect guard in App.jsx, not by disabling these.
         autoRefreshToken: true,
         detectSessionInUrl: true,
         flowType: 'pkce',

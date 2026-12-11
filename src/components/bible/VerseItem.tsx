@@ -1,6 +1,7 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { BibleLocation, Verse } from '../../types/bible';
-import { Bookmark, Copy, Highlighter, Palette, Share2, StickyNote } from 'lucide-react';
+import { Bookmark, Copy, Highlighter, Palette, Share2, StickyNote, Underline } from 'lucide-react';
+import { getRedLetterRanges } from '../../data/redLetter.js';
 
 interface VerseItemProps {
   verse: Verse;
@@ -12,6 +13,7 @@ interface VerseItemProps {
   isBookmarked: boolean;
   highlight?: string;
   highlightColors: string[];
+  underlines?: Array<{ start: number; end: number; text: string }>;
   note?: string;
   noteDraft: string;
   noteEditorOpen: boolean;
@@ -23,6 +25,7 @@ interface VerseItemProps {
   onSelect: (verse: number) => void;
   onToggleHighlightPalette: () => void;
   onHighlight: (location: BibleLocation, color: string | null) => void;
+  onUnderline: (location: BibleLocation, ranges: Array<{ start: number; end: number; text: string }> | null) => void;
   onBookmark: (location: BibleLocation, key: string) => void;
   onToggleNoteEditor: () => void;
   onNoteDraft: (value: string) => void;
@@ -42,6 +45,56 @@ function hasSelectionInside(element: HTMLElement | null) {
   return Boolean(anchor && focus && element.contains(anchor) && element.contains(focus));
 }
 
+type TextRange = { start: number; end: number; text: string };
+
+function getSelectionRange(container: HTMLElement | null): TextRange | null {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0 || !container) {
+    return null;
+  }
+  const range = selection.getRangeAt(0);
+  if (!container.contains(range.commonAncestorContainer)) {
+    return null;
+  }
+  const before = range.cloneRange();
+  before.selectNodeContents(container);
+  before.setEnd(range.startContainer, range.startOffset);
+  const start = before.toString().length;
+  const text = range.toString();
+  if (!text) return null;
+  return { start, end: start + text.length, text };
+}
+
+function buildSegments(
+  text: string,
+  redRanges: Array<{ start: number; end: number }>,
+  underlineRanges: TextRange[],
+) {
+  const length = text.length;
+  const boundaries = new Set<number>([0, length]);
+  [...redRanges, ...underlineRanges].forEach(range => {
+    const start = Math.max(0, Math.min(length, Math.round(range.start)));
+    const end = Math.max(start, Math.min(length, Math.round(range.end)));
+    boundaries.add(start);
+    boundaries.add(end);
+  });
+  const points = [...boundaries].sort((a, b) => a - b);
+  const segments: Array<{ text: string; isChrist: boolean; isUnderlined: boolean }> = [];
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const start = points[index];
+    const end = points[index + 1];
+    if (end <= start) continue;
+    segments.push({
+      text: text.slice(start, end),
+      isChrist: redRanges.some(range => start >= range.start && end <= range.end),
+      isUnderlined: underlineRanges.some(range => start >= range.start && end <= range.end),
+    });
+  }
+  return segments.length
+    ? segments
+    : [{ text, isChrist: false, isUnderlined: false }];
+}
+
 function isInteractiveTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -59,6 +112,7 @@ export function VerseItem({
   isBookmarked,
   highlight,
   highlightColors,
+  underlines,
   note,
   noteDraft,
   noteEditorOpen,
@@ -68,6 +122,7 @@ export function VerseItem({
   onSelect,
   onToggleHighlightPalette,
   onHighlight,
+  onUnderline,
   onBookmark,
   onToggleNoteEditor,
   onNoteDraft,
@@ -77,10 +132,25 @@ export function VerseItem({
   onShare,
 }: VerseItemProps) {
   const customColorInputRef = useRef<HTMLInputElement | null>(null);
+  const contentRef = useRef<HTMLSpanElement | null>(null);
+  const selectionRef = useRef<TextRange | null>(null);
   const [customColor, setCustomColor] = useState(highlight || '#d9a741');
   const [noteExpanded, setNoteExpanded] = useState(false);
   const reference = `${bookName} ${chapter}:${verse.verse}`;
   const highlightStyle: CSSProperties | undefined = highlight ? { background: highlight, color: textColor } : undefined;
+  const redRanges = useMemo(
+    () => getRedLetterRanges(location, verse.content),
+    [location.bookValue, location.chapter, location.verse, verse.content],
+  );
+  const underlineRanges = useMemo(
+    () => (underlines || []).filter(range => range.end > range.start),
+    [underlines],
+  );
+  const segments = useMemo(
+    () => buildSegments(verse.content, redRanges, underlineRanges),
+    [verse.content, redRanges, underlineRanges],
+  );
+  const hasUnderline = underlineRanges.length > 0;
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (isInteractiveTarget(event.target)) {
@@ -104,6 +174,12 @@ export function VerseItem({
         onSelect(verse.verse);
       }}
       onMouseUp={event => {
+        // Remember the selected text before a toolbar button takes focus, but
+        // never overwrite it when the pointer landed on a toolbar button.
+        if (!isInteractiveTarget(event.target)) {
+          const range = getSelectionRange(contentRef.current);
+          if (range) selectionRef.current = range;
+        }
         if (hasSelectionInside(event.currentTarget)) {
           onSelect(verse.verse);
         }
@@ -113,10 +189,20 @@ export function VerseItem({
     >
       <span className='reader-verse-ref'>{verse.verse}</span>
       <div className='reader-verse-text'>
-        <span className='reader-verse-content' style={highlightStyle}>
-          {verse.content}
+        <span className='reader-verse-content' ref={contentRef} style={highlightStyle}>
+          {segments.map((segment, index) => (
+            <span
+              key={index}
+              className={[
+                segment.isChrist ? 'reader-christ-words' : '',
+                segment.isUnderlined ? 'reader-underline' : '',
+              ].filter(Boolean).join(' ') || undefined}
+            >
+              {segment.text}
+            </span>
+          ))}
         </span>
-        {highlight || isBookmarked || note ? (
+        {highlight || isBookmarked || note || hasUnderline ? (
           <span className='reader-verse-status' aria-label={`${reference} saved states`}>
             {highlight ? (
               <button
@@ -161,6 +247,20 @@ export function VerseItem({
                 title={`${noteExpanded ? 'Hide' : 'Show'} note for ${reference}`}
               >
                 <StickyNote size={12} aria-hidden='true' />
+              </button>
+            ) : null}
+            {hasUnderline ? (
+              <button
+                type='button'
+                className='reader-verse-status-btn is-underlined'
+                onClick={event => {
+                  event.stopPropagation();
+                  onSelect(verse.verse);
+                }}
+                aria-label={`${reference} has underlined text`}
+                title={`${reference} has underlined text`}
+              >
+                <Underline size={12} aria-hidden='true' />
               </button>
             ) : null}
           </span>
@@ -216,6 +316,29 @@ export function VerseItem({
             </button>
             <button
               type='button'
+              className={`reader-action-btn ${hasUnderline ? 'is-active' : ''}`}
+              onClick={event => {
+                event.stopPropagation();
+                const picked = selectionRef.current;
+                if (picked && hasUnderline) {
+                  onUnderline(location, [...underlineRanges, picked]);
+                } else if (picked) {
+                  onUnderline(location, [picked]);
+                } else if (hasUnderline) {
+                  onUnderline(location, null);
+                } else {
+                  onUnderline(location, [{ start: 0, end: verse.content.length, text: verse.content }]);
+                }
+                selectionRef.current = null;
+              }}
+              aria-label={`${hasUnderline ? 'Remove underline from' : 'Underline text in'} ${reference}`}
+              title={hasUnderline ? 'Remove underline' : 'Underline selected text'}
+            >
+              <Underline size={15} aria-hidden='true' />
+              <span>Underline</span>
+            </button>
+            <button
+              type='button'
               className='reader-action-btn'
               onClick={event => {
                 event.stopPropagation();
@@ -250,26 +373,28 @@ export function VerseItem({
                   aria-label={`Highlight ${reference} ${color}`}
                 />
               ))}
-              <button
-                type='button'
-                className='highlight-dot highlight-dot-custom'
-                onClick={() => customColorInputRef.current?.click()}
-                aria-label={`Choose custom highlight color for ${reference}`}
-              >
-                <Palette size={12} aria-hidden='true' />
-              </button>
-              <input
-                ref={customColorInputRef}
-                className='reader-custom-color-input'
-                type='color'
-                value={customColor}
-                onChange={event => {
-                  const nextColor = event.target.value;
-                  setCustomColor(nextColor);
-                  onHighlight(location, nextColor);
-                }}
-                aria-label={`Custom highlight color for ${reference}`}
-              />
+              <span className='highlight-dot-custom-wrap'>
+                <button
+                  type='button'
+                  className='highlight-dot highlight-dot-custom'
+                  onClick={() => customColorInputRef.current?.click()}
+                  aria-label={`Choose custom highlight color for ${reference}`}
+                >
+                  <Palette size={12} aria-hidden='true' />
+                </button>
+                <input
+                  ref={customColorInputRef}
+                  className='reader-custom-color-input'
+                  type='color'
+                  value={customColor}
+                  onChange={event => {
+                    const nextColor = event.target.value;
+                    setCustomColor(nextColor);
+                    onHighlight(location, nextColor);
+                  }}
+                  aria-label={`Custom highlight color for ${reference}`}
+                />
+              </span>
               <button type='button' className='reader-action-btn is-quiet' onClick={() => onHighlight(location, null)}>
                 Clear
               </button>

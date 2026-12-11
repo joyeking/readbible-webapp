@@ -28,6 +28,10 @@ import './styles/settings.css';
 import './styles/surface-layer.css';
 // Desktop reader viewport lock (split panes scroll, page does not).
 import './styles/reader-layout-fix.css';
+// Landing page: phone-first hero rhythm + currently-reading chapter list.
+import './styles/landing-currently-reading.css';
+// Red-letter words, underlines and the left-aligned verse action strip.
+import './styles/reader-annotations.css';
 
 const rootElement = document.getElementById('root');
 const queryClient = new QueryClient();
