@@ -8,12 +8,13 @@
 
 .app-root.page-reader .reader-underline {
   text-decoration: underline;
+  text-decoration-color: #ff3131;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 
 .app-root.page-reader .reader-verse-status-btn.is-underlined {
-  color: var(--reader-christ-color, #b3261e);
+  color: #ff3131;
 }
 
 /* Keep the action strip anchored to the left edge of the verse. When all the
@@ -25,6 +26,7 @@
 }
 
 .app-root.page-reader .reader-inline-toolbar {
+  border-radius: 999px !important;
   justify-content: flex-start !important;
   overflow-x: auto !important;
   scrollbar-width: thin;
@@ -33,17 +35,29 @@
 
 .app-root.page-reader .reader-inline-toolbar .reader-action-btn {
   flex: 0 0 auto;
+  /* Child buttons share the pill shape of the strip that holds them. */
+  border-radius: 999px !important;
 }
 
 /* Palette dots: one tidy, left-aligned row that wraps only when necessary. */
 .app-root.page-reader .reader-highlight-palette {
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  /* Three fewer colours now, so the dots can breathe a little and the
+     Clear button stays inside the palette box. */
+  gap: 6px;
 }
 
 .app-root.page-reader .reader-highlight-palette .highlight-dot {
   flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+
+.app-root.page-reader .reader-highlight-palette .highlight-dot-custom-wrap {
+  flex-basis: 24px !important;
+  width: 24px !important;
+  height: 24px !important;
 }
 
 @media (max-width: 720px) {

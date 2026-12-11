@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { BibleLocation, Verse } from '../../types/bible';
 import { Bookmark, Copy, Highlighter, Palette, Share2, StickyNote, Underline } from 'lucide-react';
 import { getRedLetterRanges } from '../../data/redLetter.js';
@@ -25,6 +25,8 @@ interface VerseItemProps {
   onSelect: (verse: number) => void;
   onToggleHighlightPalette: () => void;
   onHighlight: (location: BibleLocation, color: string | null) => void;
+  onCustomHighlight?: (location: BibleLocation, color: string | null) => void;
+  onNotice?: (message: string) => void;
   onUnderline: (location: BibleLocation, ranges: Array<{ start: number; end: number; text: string }> | null) => void;
   onBookmark: (location: BibleLocation, key: string) => void;
   onToggleNoteEditor: () => void;
@@ -122,6 +124,8 @@ export function VerseItem({
   onSelect,
   onToggleHighlightPalette,
   onHighlight,
+  onCustomHighlight,
+  onNotice,
   onUnderline,
   onBookmark,
   onToggleNoteEditor,
@@ -152,6 +156,23 @@ export function VerseItem({
   );
   const hasUnderline = underlineRanges.length > 0;
 
+  // Keep the highlighted words captured while the verse is selected. On
+  // touch devices the selection is made with a long press, and tapping a
+  // toolbar button would otherwise lose it before the click handler runs.
+  useEffect(() => {
+    if (!isSelected) {
+      return undefined;
+    }
+    function captureSelection() {
+      const range = getSelectionRange(contentRef.current);
+      if (range) {
+        selectionRef.current = range;
+      }
+    }
+    document.addEventListener('selectionchange', captureSelection);
+    return () => document.removeEventListener('selectionchange', captureSelection);
+  }, [isSelected]);
+
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (isInteractiveTarget(event.target)) {
       return;
@@ -168,10 +189,22 @@ export function VerseItem({
       className={`reader-verse-card ${isSelected ? 'is-selected' : ''}`}
       onClick={event => {
         if (hasSelectionInside(event.currentTarget)) {
-          onSelect(verse.verse);
+          // Finishing a text selection opens (or keeps) the toolbar; it must
+          // not toggle the verse off again.
+          if (!isSelected) {
+            onSelect(verse.verse);
+          }
           return;
         }
         onSelect(verse.verse);
+      }}
+      onTouchEnd={event => {
+        if (!isInteractiveTarget(event.target)) {
+          const range = getSelectionRange(contentRef.current);
+          if (range) {
+            selectionRef.current = range;
+          }
+        }
       }}
       onMouseUp={event => {
         // Remember the selected text before a toolbar button takes focus, but
@@ -180,7 +213,7 @@ export function VerseItem({
           const range = getSelectionRange(contentRef.current);
           if (range) selectionRef.current = range;
         }
-        if (hasSelectionInside(event.currentTarget)) {
+        if (hasSelectionInside(event.currentTarget) && !isSelected) {
           onSelect(verse.verse);
         }
       }}
@@ -319,17 +352,18 @@ export function VerseItem({
               className={`reader-action-btn ${hasUnderline ? 'is-active' : ''}`}
               onClick={event => {
                 event.stopPropagation();
-                const picked = selectionRef.current;
-                if (picked && hasUnderline) {
-                  onUnderline(location, [...underlineRanges, picked]);
-                } else if (picked) {
-                  onUnderline(location, [picked]);
+                // Only the words the reader actually selected are underlined.
+                // With no selection the button explains what to do instead of
+                // silently underlining the whole verse.
+                const picked = getSelectionRange(contentRef.current) || selectionRef.current;
+                if (picked) {
+                  onUnderline(location, hasUnderline ? [...underlineRanges, picked] : [picked]);
+                  selectionRef.current = null;
                 } else if (hasUnderline) {
                   onUnderline(location, null);
                 } else {
-                  onUnderline(location, [{ start: 0, end: verse.content.length, text: verse.content }]);
+                  onNotice?.('Select the words to underline, then tap Underline.');
                 }
-                selectionRef.current = null;
               }}
               aria-label={`${hasUnderline ? 'Remove underline from' : 'Underline text in'} ${reference}`}
               title={hasUnderline ? 'Remove underline' : 'Underline selected text'}
@@ -390,7 +424,10 @@ export function VerseItem({
                   onChange={event => {
                     const nextColor = event.target.value;
                     setCustomColor(nextColor);
-                    onHighlight(location, nextColor);
+                    // Keep the palette open while the native colour picker is
+                    // being dragged; closing it here dismisses the picker
+                    // before a colour can be chosen.
+                    (onCustomHighlight || onHighlight)(location, nextColor);
                   }}
                   aria-label={`Custom highlight color for ${reference}`}
                 />

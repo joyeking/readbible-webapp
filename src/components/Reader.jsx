@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { createLocationKey, sortVersionsForMenu } from '../data/catalog.js';
-import { loadHighlightColors, recordHighlightColor, subscribeHighlightColors } from '../lib/highlightColors.js';
+import { loadHighlightColors, recordCustomHighlightColor, recordHighlightColor, subscribeHighlightColors } from '../lib/highlightColors.js';
 import { loadUnderlines, setVerseUnderlines, subscribeUnderlines } from '../lib/verseUnderlines.js';
 import { createPortal } from 'react-dom';
 import { loadChapterResult, searchBible } from '../data/scripture.js';
@@ -1265,6 +1265,11 @@ export default function Reader({
                       setVerseUnderlines(createLocationKey(targetLocation), ranges);
                       onShowNotice(ranges ? 'Text underlined and saved.' : 'Underline removed.');
                     }}
+                    onCustomHighlight={(targetLocation, color) => {
+                      onHighlight(targetLocation, color);
+                      if (color) recordCustomHighlightColor(color);
+                    }}
+                    onNotice={onShowNotice}
                     onBookmark={handleBookmarkVerse}
                     onToggleNoteEditor={() => {
                       setNoteEditorOpen(open => !open);

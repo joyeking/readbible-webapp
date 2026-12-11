@@ -728,10 +728,10 @@
     border-color: var(--chrome-accent);
     background: color-mix(in srgb, var(--chrome-accent) 16%, var(--chrome-bg));
     color: var(--chrome-accent);
-    /* While locked the control recedes; scrolling up brings it back so the
-       reader can release the lock without the nav returning. */
-    opacity: 0.18 !important;
-    pointer-events: none !important;
+    /* While locked the control recedes and scrolling up brings it back,
+       but it stays tappable at all times so a tap unlocks immediately. */
+    opacity: 0.32 !important;
+    pointer-events: auto !important;
     transition: opacity 0.22s ease;
   }
   .app-root.page-reader .reader-workspace.reader-clean-chrome-visible .reader-phone-lock-btn.is-locked {
