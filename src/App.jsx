@@ -44,6 +44,7 @@ import { BLUEPRINT_SECTIONS } from './data/blueprint.js';
 import { appPaths } from './routes/paths';
 import { useReadingStore } from './stores/readingStore';
 import { useReaderChromeStore } from './stores/readerChromeStore';
+import { recordReadingDay } from './lib/streak.js';
 import { useAuthStore } from './stores/authStore';
 import { authRequest, getDesktopDownloadLinks } from './lib/authClient.js';
 import { approveOAuthAuthorization, getOAuthAuthorizationDetails } from './lib/oauthClient';
@@ -797,6 +798,7 @@ export default function App() {
   // Recently-read memory: every book/chapter/verse the reader lands on is
   // moved to the front of a capped list (most recent first, no duplicates).
   useEffect(() => {
+    recordReadingDay();
     setRecentLocations(prev => {
       const entry = normalizeRecentEntry(activeLocation);
       if (!entry) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -18,6 +18,7 @@ import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
 import { VERSIONS, getBookByValue, parseReference } from '../data/catalog.js';
 import { fetchDailyVerse, loadChapterResult } from '../data/scripture.js';
+import { loadStreak } from '../lib/streak.js';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
 
 /**
@@ -169,6 +170,7 @@ function verseTone(dateKey) {
 }
 
 function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, downloadLinks, onDownload }) {
+  const [streakCount] = useState(() => loadStreak().count);
   const todayKey = useMemo(() => localDateKey(new Date()), []);
   const [selectedDate, setSelectedDate] = useState('');
   const [datedVerse, setDatedVerse] = useState(null);
@@ -369,6 +371,9 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
             <button type='button' onClick={handleReadChapter} disabled={!verse || verseLoading}>Read whole chapter</button>
             <button type='button' onClick={handleCopy} disabled={!verse || verseLoading}>Copy</button>
             <button type='button' onClick={handleShare} disabled={!verse || verseLoading}>Share</button>
+            <span className='landing-plate__streak'>
+              {streakCount > 0 ? streakCount + (streakCount === 1 ? ' day streak' : ' days streak') : 'Start a streak'}
+            </span>
           </div>
             <p className='landing-plate__notice' role='status'>{verseNotice}</p>
           </div>
@@ -413,6 +418,54 @@ function getCurrentlyReadingChapters(recentLocations) {
 
 function LandingCurrentlyReading({ recentLocations, onReadVerse }) {
   const chapters = useMemo(() => getCurrentlyReadingChapters(recentLocations), [recentLocations]);
+  const listRef = useRef(null);
+
+  // Desktop: a plain mouse wheel over the row scrolls it sideways instead of
+  // scrolling the page away. Touch devices keep their native swipe.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !window.matchMedia('(pointer: fine)').matches) {
+      return undefined;
+    }
+    let target = null;
+    let raf = null;
+    function animate() {
+      if (target === null) {
+        raf = null;
+        return;
+      }
+      const remaining = target - list.scrollLeft;
+      if (Math.abs(remaining) < 1) {
+        list.scrollLeft = target;
+        target = null;
+        raf = null;
+        return;
+      }
+      list.scrollLeft += remaining * 0.18;
+      raf = window.requestAnimationFrame(animate);
+    }
+    function handleWheel(event) {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || list.scrollWidth <= list.clientWidth) {
+        return;
+      }
+      event.preventDefault();
+      if (target === null) {
+        target = list.scrollLeft;
+      }
+      const maxScroll = list.scrollWidth - list.clientWidth;
+      target = Math.max(0, Math.min(maxScroll, target + event.deltaY));
+      if (raf === null) {
+        raf = window.requestAnimationFrame(animate);
+      }
+    }
+    list.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      list.removeEventListener('wheel', handleWheel);
+      if (raf !== null) {
+        window.cancelAnimationFrame(raf);
+      }
+    };
+  }, []);
 
   return (
     <section className='landing-currently-reading' id='landing-currently-reading' aria-label='Currently reading'>
@@ -421,7 +474,7 @@ function LandingCurrentlyReading({ recentLocations, onReadVerse }) {
         <h2>Right where you left off.</h2>
       </header>
 
-      <ol className='landing-currently-reading__list'>
+      <ol className='landing-currently-reading__list' ref={listRef}>
         {chapters.map(chapter => (
           <li key={chapter.key}>
             <button

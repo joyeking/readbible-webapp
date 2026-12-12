@@ -60,6 +60,33 @@
   height: 24px !important;
 }
 
+/* Menu panels must paint above the right rail (z-index 290 in the same
+   stacking context), otherwise the rail covers their right edge. */
+.reader-custom-menu__panel {
+  z-index: 600 !important;
+}
+
+/* Collapsible Old/New Testament (and other) menu groups. */
+.reader-custom-menu__group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.reader-custom-menu__group-caret {
+  flex: 0 0 auto;
+  transition: transform 0.18s ease;
+}
+
+.reader-custom-menu__group-caret.is-collapsed {
+  transform: rotate(-90deg);
+}
+
 @media (max-width: 720px) {
   .app-root.page-reader .reader-inline-toolbar {
     width: 100% !important;
@@ -70,5 +97,122 @@
 
   .app-root.page-reader .reader-inline-toolbar .reader-action-btn {
     min-height: 34px !important;
+  }
+}
+
+/* Desktop reader: chapter Previous/Next inside the reading box, and the
+   right rail tracking the reading box when the site nav slides away. */
+@media (min-width: 1001px) {
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-panel-header {
+    display: flex !important;
+    position: static !important;
+    inset: auto !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 !important;
+    padding: 18px 26px 8px;
+    pointer-events: auto;
+    z-index: auto;
+  }
+
+  /* Previous/Next float at the left and right edges of the reading text,
+     a little below middle height, as icon-only circles. */
+  .app-root.page-reader .reader-panel {
+    position: relative;
+  }
+
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-panel-nav {
+    position: absolute !important;
+    top: 58%;
+    left: 14px;
+    right: 14px;
+    transform: translateY(-50%) !important;
+    pointer-events: none !important;
+    z-index: 60;
+  }
+
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-nav-btn {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+  }
+
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-nav-btn span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+  }
+
+  /* Menus in the toolbar must render above the right rail (z-index 290),
+     otherwise the rail covers the panel's right edge — including the
+     Old/New Testament collapse carets. */
+  .app-root.page-reader .reader-top-chrome {
+    z-index: 400 !important;
+  }
+
+  /* A later rule in new-designs.css forces the top chrome to right: 0 /
+     width: 100vw, undoing the rail reservation from its own earlier rule.
+     Restore it with stronger specificity so the toolbar (and its menus)
+     end where the rail begins instead of sliding underneath it. */
+  /* The rail declares min-width: 190px, so its visual width is
+     max(var(--reader-rail-width), 190px). Reserve that same max() here or
+     the reading box slides underneath the rail whenever the drag width
+     is below 190px (hiding the Next circle behind it). */
+  .app-root.page-reader .reader-workspace .reader-top-chrome {
+    right: calc(max(var(--reader-rail-width, 140px), 190px) + 18px) !important;
+    width: auto !important;
+  }
+
+  .app-root.page-reader .reader-workspace .reader-layout {
+    padding-right: max(var(--reader-rail-width, 140px), 190px) !important;
+  }
+
+  /* Nothing inside the rail may spill over the reading box. */
+  .app-root.page-reader .reader-tabs-bar {
+    overflow: hidden !important;
+  }
+
+  .app-root.page-reader .reader-tabs-list {
+    max-width: 100%;
+  }
+
+  /* The reading box sits flush against the rail: its right edge follows the
+     rail width variable while dragging, and its right corners are square
+     so nothing curves away or overlaps the rail. */
+  .app-root.page-reader .reader-layout {
+    padding-right: var(--reader-rail-width, 140px) !important;
+  }
+
+  .app-root.page-reader .reader-layout:not(.is-split) > .reader-panel {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  .app-root.page-reader .reader-layout.is-split > .reader-split-pane {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  /* Stronger specificity than the base rail rule, so this actually wins:
+     the rail's top edge follows the reading box up when the nav hides
+     instead of staying stuck 52px lower. */
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-tabs-bar {
+    top: 60px !important;
+    height: calc(100vh - 60px) !important;
+  }
+
+  .app-root.page-reader .site-nav--hidden ~ .app-shell .reader-layout {
+    padding-top: 8px !important;
   }
 }

@@ -152,6 +152,13 @@ export const VERSIONS = [
 export function sortVersionsForMenu(versions) {
   const rank = new Map(PINNED_VERSION_VALUES.map((value, index) => [value, index]));
   return [...versions].sort((a, b) => {
+    // Working translations first, unavailable ones below them everywhere
+    // this ordering is used (desktop toolbar, phone menu, split view).
+    const aAvailable = isVersionAvailable(a) ? 0 : 1;
+    const bAvailable = isVersionAvailable(b) ? 0 : 1;
+    if (aAvailable !== bAvailable) {
+      return aAvailable - bAvailable;
+    }
     const aRank = rank.has(a.value) ? rank.get(a.value) : Number.MAX_SAFE_INTEGER;
     const bRank = rank.has(b.value) ? rank.get(b.value) : Number.MAX_SAFE_INTEGER;
     if (aRank !== bRank) {

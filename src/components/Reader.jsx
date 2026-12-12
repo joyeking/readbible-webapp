@@ -76,7 +76,14 @@ function getChapterNavTarget(books, currentBook, chapter, delta) {
     return { book: currentBook, chapter: nextChapter };
   }
 
-  return null;
+  // At a book's edge, Next continues into the following book (and Previous
+  // into the last chapter of the preceding one) instead of stopping.
+  const bookIndex = books.findIndex(book => book.value === currentBook.value);
+  const neighbor = books[bookIndex + delta];
+  if (!neighbor) {
+    return null;
+  }
+  return { book: neighbor, chapter: delta > 0 ? 1 : neighbor.total };
 }
 
 function getTabBookName(books, bookValue) {
@@ -173,6 +180,7 @@ export default function Reader({
   const [chapterNoteDraft, setChapterNoteDraft] = useState('');
   const [tabBookMenuOpenFor, setTabBookMenuOpenFor] = useState(null);
   const [tabBookMenuAnchor, setTabBookMenuAnchor] = useState(null);
+  const [collapsedTestaments, setCollapsedTestaments] = useState({});
   const [highlightPaletteOpen, setHighlightPaletteOpen] = useState(false);
   const [highlightColors, setHighlightColors] = useState(() => loadHighlightColors());
   const [underlines, setUnderlines] = useState(() => loadUnderlines());
@@ -936,8 +944,16 @@ export default function Reader({
                               }
                               return (
                                 <div key={section.type} className={`reader-custom-menu__group ${section.type === 'old' ? 'is-old' : 'is-new'}`}>
-                                  <div className='reader-custom-menu__group-label'>{section.label}</div>
-                                  {sectionBooks.map(book => (
+                                  <button
+                                    type='button'
+                                    className='reader-custom-menu__group-label reader-custom-menu__group-toggle'
+                                    aria-expanded={!collapsedTestaments[section.type]}
+                                    onClick={() => setCollapsedTestaments(prev => ({ ...prev, [section.type]: !prev[section.type] }))}
+                                  >
+                                    <span>{section.label}</span>
+                                    <ChevronDown size={13} className={collapsedTestaments[section.type] ? 'reader-custom-menu__group-caret is-collapsed' : 'reader-custom-menu__group-caret'} aria-hidden='true' />
+                                  </button>
+                                  {collapsedTestaments[section.type] ? null : sectionBooks.map(book => (
                                     <button
                                       key={book.value}
                                       type='button'

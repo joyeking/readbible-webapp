@@ -25,12 +25,30 @@
   overscroll-behavior-x: contain;
   /* No scroll snapping: it makes every swipe on a phone feel sticky/laggy. */
   scroll-snap-type: none;
-  scrollbar-width: thin;
+  /* No visible scrollbar — the row still scrolls by swipe, trackpad, or wheel. */
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
 .landing-currently-reading__list::-webkit-scrollbar {
-  height: 6px;
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Streak counter: tiny text-only pill at the far right of the verse actions,
+   styled like the plate's eyebrow label. */
+.landing-plate__streak {
+  margin-left: auto;
+  padding: 5px 11px;
+  border: 1px solid var(--plate-line);
+  border-radius: 999px;
+  color: var(--plate-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .landing-currently-reading__list li {

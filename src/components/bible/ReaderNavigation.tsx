@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { BibleBook, BibleVersion, ReaderTab, Verse } from '../../types/bible';
 import { Check, ChevronDown, Menu, Minus, MoreHorizontal, Palette, Plus, Search, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { PhoneLocationTrigger, ReaderLocationPicker } from './ReaderLocationPicker';
-import { sortVersionsForMenu, isVersionAvailable, getVersionHint, PINNED_VERSION_VALUES } from '../../data/catalog.js';
+import { sortVersionsForMenu, isVersionAvailable, getVersionHint } from '../../data/catalog.js';
 
 interface FontChoice {
   id: string;
@@ -78,12 +78,28 @@ function SelectMenu({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (open) {
       setQuery('');
+      setCollapsedGroups({});
     }
   }, [open]);
+
+  // Open the menu already scrolled to the current selection (the book being
+  // read, the current chapter, the active translation) instead of the top.
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => {
+      menuRef.current
+        ?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, activeValue]);
 
   useEffect(() => {
     if (!open) {
@@ -160,10 +176,23 @@ function SelectMenu({
       if (!groupOptions.length) {
         return null;
       }
+      const collapsed = Boolean(collapsedGroups[group.label]);
       return (
         <div key={group.label} className={`reader-custom-menu__group ${group.className || ''}`}>
-          <div className='reader-custom-menu__group-label'>{group.label}</div>
-          {groupOptions.map(renderOption)}
+          <button
+            type='button'
+            className='reader-custom-menu__group-label reader-custom-menu__group-toggle'
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsedGroups(prev => ({ ...prev, [group.label]: !prev[group.label] }))}
+          >
+            <span>{group.label}</span>
+            <ChevronDown
+              size={13}
+              className={`reader-custom-menu__group-caret ${collapsed ? 'is-collapsed' : ''}`}
+              aria-hidden='true'
+            />
+          </button>
+          {collapsed ? null : groupOptions.map(renderOption)}
         </div>
       );
     });
@@ -294,6 +323,24 @@ export function ReaderLocationSelects({
 }: ReaderLocationSelectsProps) {
   const [openMenu, setOpenMenu] = useState<'book' | 'chapter' | 'version' | null>(null);
 
+  // Active translation first, then the working ones, unavailable ones last.
+  const versionOptions = useMemo(() => {
+    const options = sortVersionsForMenu(versions).map(version => ({
+      value: version.value,
+      label: version.name,
+      hint: getVersionHint(version),
+      disabled: !isVersionAvailable(version),
+    }));
+    const activeIndex = options.findIndex(option => option.value === activeTab.version);
+    if (activeIndex > 0) {
+      const [active] = options.splice(activeIndex, 1);
+      options.unshift(active);
+    }
+    return options;
+  }, [versions, activeTab.version]);
+  const availableVersionValues = versionOptions.filter(option => !option.disabled).map(option => option.value);
+  const unavailableVersionValues = versionOptions.filter(option => option.disabled).map(option => option.value);
+
   return (
     <div className='reader-toolbar__group reader-location-group'>
       <SelectMenu
@@ -302,7 +349,8 @@ export function ReaderLocationSelects({
         className='reader-jump-select'
         open={openMenu === 'book'}
         options={books.map(book => ({ value: book.value, label: book.name, hint: book.total + ' chapters' }))}
-        activeValue={activeBook?.name || activeTab.bookValue}
+        activeValue={activeBook?.value || activeTab.bookValue}
+        renderValue={() => <span className='reader-control-value'>{activeBook?.name || activeTab.bookValue}</span>}
         groups={[
           { label: 'Old Testament', className: 'is-old', values: books.filter(book => book.type === 'old').map(book => book.value) },
           { label: 'New Testament', className: 'is-new', values: books.filter(book => book.type === 'new').map(book => book.value) },
@@ -330,13 +378,11 @@ export function ReaderLocationSelects({
         label='Translation'
         className='reader-version-select'
         open={openMenu === 'version'}
-        pinnedValues={PINNED_VERSION_VALUES}
-        options={sortVersionsForMenu(versions).map(version => ({
-          value: version.value,
-          label: version.name,
-          hint: getVersionHint(version),
-          disabled: !isVersionAvailable(version),
-        }))}
+        options={versionOptions}
+        groups={[
+          { label: 'Available translations', values: availableVersionValues },
+          { label: 'Not available', values: unavailableVersionValues },
+        ]}
         activeValue={activeVersion?.value || activeTab.version}
         renderValue={() => (
           <span className='reader-version-abbr' aria-hidden='true'>
@@ -441,7 +487,13 @@ export function ReaderNavigation({
     }
 
     function handlePointerDown(event: PointerEvent) {
-      if (searchWrapRef.current && !searchWrapRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      // The results dropdown is portaled to <body>, outside the search box.
+      // Clicks inside it must not close it first, or the click never lands.
+      if (target instanceof Element && target.closest('.reader-search-dropdown')) {
+        return;
+      }
+      if (searchWrapRef.current && !searchWrapRef.current.contains(target)) {
         setSearchFocused(false);
       }
     }
