@@ -1,0 +1,44 @@
+/* Desktop/tablet reader spacing: let the chapter text use the whole reading
+   box and start directly below the book/chapter/translation bar.
+
+   Two legacy layers reserved blank space at the bottom of the reading box:
+   .reader-panel added 58px of bottom padding and the clean-reading rule on
+   .reader-verse-list added up to 132px more. Together they left an empty
+   strip under the last verse. On desktop the invisible .reader-panel-header
+   (its title/eyebrow are visually hidden) and the verse list's top padding
+   also pushed the first verse ~75px below the bar.
+
+   The header is collapsed rather than hidden: it also holds the floating
+   Previous/Next chapter arrows (.reader-panel-nav), which must stay usable. */
+
+@media (min-width: 721px) {
+  .app-root.page-reader .reader-layout:not(.is-split) > .reader-panel {
+    padding-bottom: 0 !important;
+  }
+
+  .app-root.page-reader.reader-clean-mode .reader-layout:not(.is-split) .reader-verse-list,
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-verse-list {
+    padding-bottom: 24px !important;
+  }
+}
+
+@media (min-width: 1001px) {
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-panel-header {
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Only the invisible title/eyebrow wrapper is removed; the nav sibling
+     stays rendered and keeps its absolute left/right placement. */
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-panel-header > div:first-child {
+    display: none !important;
+  }
+
+  .app-root.page-reader.reader-clean-mode .reader-layout:not(.is-split) .reader-verse-list,
+  .app-root.page-reader .reader-layout:not(.is-split) .reader-verse-list {
+    padding-top: 16px !important;
+  }
+}

@@ -32,6 +32,8 @@ import './styles/reader-layout-fix.css';
 import './styles/landing-currently-reading.css';
 // Red-letter words, underlines and the left-aligned verse action strip.
 import './styles/reader-annotations.css';
+// Final reader spacing layer: text fills the reading box below the nav bar.
+import './styles/reader-spacing-fix.css';
 
 const rootElement = document.getElementById('root');
 const queryClient = new QueryClient();
