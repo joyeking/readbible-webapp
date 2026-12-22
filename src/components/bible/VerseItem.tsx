@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { BibleLocation, Verse } from '../../types/bible';
-import { Bookmark, Copy, Highlighter, Palette, Share2, StickyNote, Underline } from 'lucide-react';
+import { Bookmark, Copy, Highlighter, Palette, Share2, StickyNote, Underline, X } from 'lucide-react';
 import { getRedLetterRanges } from '../../data/redLetter.js';
 
 interface VerseItemProps {
@@ -10,6 +10,14 @@ interface VerseItemProps {
   location: BibleLocation;
   locationKey: string;
   isSelected: boolean;
+  showTools?: boolean;
+  isInSelection?: boolean;
+  selectionCount?: number;
+  selectionReference?: string;
+  selectionBookmarked?: boolean;
+  selectionUnderlined?: boolean;
+  onClearSelection?: () => void;
+  onUnderlineSelection?: () => void;
   isBookmarked: boolean;
   highlight?: string;
   highlightColors: string[];
@@ -22,7 +30,7 @@ interface VerseItemProps {
   fontFamily: string;
   textColor?: string;
   setRef: (element: HTMLElement | null) => void;
-  onSelect: (verse: number) => void;
+  onSelect: (verse: number, options?: { extend?: boolean; ensure?: boolean }) => void;
   onToggleHighlightPalette: () => void;
   onHighlight: (location: BibleLocation, color: string | null) => void;
   onCustomHighlight?: (location: BibleLocation, color: string | null) => void;
@@ -111,6 +119,14 @@ export function VerseItem({
   location,
   locationKey,
   isSelected,
+  showTools = isSelected,
+  isInSelection = false,
+  selectionCount = 0,
+  selectionReference,
+  selectionBookmarked,
+  selectionUnderlined,
+  onClearSelection,
+  onUnderlineSelection,
   isBookmarked,
   highlight,
   highlightColors,
@@ -141,6 +157,8 @@ export function VerseItem({
   const [customColor, setCustomColor] = useState(highlight || '#d9a741');
   const [noteExpanded, setNoteExpanded] = useState(false);
   const reference = `${bookName} ${chapter}:${verse.verse}`;
+  const actionReference = selectionReference || reference;
+  const actionBookmarked = selectionBookmarked ?? isBookmarked;
   const highlightStyle: CSSProperties | undefined = highlight ? { background: highlight, color: textColor } : undefined;
   const redRanges = useMemo(
     () => getRedLetterRanges(location, verse.content),
@@ -155,6 +173,7 @@ export function VerseItem({
     [verse.content, redRanges, underlineRanges],
   );
   const hasUnderline = underlineRanges.length > 0;
+  const actionUnderlined = selectionUnderlined ?? hasUnderline;
 
   // Keep the highlighted words captured while the verse is selected. On
   // touch devices the selection is made with a long press, and tapping a
@@ -179,20 +198,34 @@ export function VerseItem({
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onSelect(verse.verse);
+      onSelect(verse.verse, { extend: event.shiftKey });
     }
   }
 
   return (
     <article
       ref={setRef}
-      className={`reader-verse-card ${isSelected ? 'is-selected' : ''}`}
+      data-verse={verse.verse}
+      aria-label={`${reference}${isSelected || isInSelection ? ', selected' : ''}`}
+      className={`reader-verse-card ${isSelected ? 'is-selected' : ''} ${isInSelection ? 'is-in-selection' : ''}`}
       onClick={event => {
+        if (isInteractiveTarget(event.target)) return;
+        if (event.shiftKey) {
+          window.getSelection()?.removeAllRanges();
+          onSelect(verse.verse, { extend: true });
+          return;
+        }
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed) {
+          const anchor = selection.anchorNode?.parentElement?.closest('.reader-verse-card');
+          const focus = selection.focusNode?.parentElement?.closest('.reader-verse-card');
+          if (anchor && focus && anchor !== focus) return;
+        }
         if (hasSelectionInside(event.currentTarget)) {
           // Finishing a text selection opens (or keeps) the toolbar; it must
           // not toggle the verse off again.
           if (!isSelected) {
-            onSelect(verse.verse);
+            onSelect(verse.verse, { ensure: true });
           }
           return;
         }
@@ -214,7 +247,7 @@ export function VerseItem({
           if (range) selectionRef.current = range;
         }
         if (hasSelectionInside(event.currentTarget) && !isSelected) {
-          onSelect(verse.verse);
+          onSelect(verse.verse, { ensure: true });
         }
       }}
       tabIndex={0}
@@ -299,14 +332,23 @@ export function VerseItem({
           </span>
         ) : null}
       </div>
-      {note && noteExpanded && !(isSelected && noteEditorOpen) ? (
+      {note && noteExpanded && !(showTools && noteEditorOpen) ? (
         <div className='reader-verse-note-panel'>
           <div className='reader-verse-note-heading'>{reference} note</div>
           <p>{note}</p>
         </div>
       ) : null}
-      {isSelected ? (
-        <div className='reader-verse-tools' aria-label={`${reference} actions`}>
+      {showTools ? (
+        <div className={`reader-verse-tools ${selectionCount > 1 ? 'is-multi-selection' : ''}`} aria-label={`${actionReference} actions`}>
+          <div className='reader-selection-banner'>
+            <span role='status'>{selectionCount > 1 ? `Selected: ${actionReference} (${selectionCount} verses)` : reference}</span>
+            <button type='button' className='reader-action-btn' onClick={event => {
+              event.stopPropagation();
+              onClearSelection?.();
+            }} aria-label='Clear verse selection' title='Clear selection'>
+              <X size={16} aria-hidden='true' />
+            </button>
+          </div>
           <div className='reader-inline-toolbar'>
             <button
               type='button'
@@ -315,7 +357,7 @@ export function VerseItem({
                 event.stopPropagation();
                 onToggleHighlightPalette();
               }}
-              aria-label={`${highlight ? 'Edit' : 'Add'} highlight for ${reference}`}
+              aria-label={`${highlight ? 'Edit' : 'Add'} highlight for ${actionReference}`}
               title={`${highlight ? 'Edit' : 'Add'} highlight`}
             >
               <Highlighter size={15} aria-hidden='true' />
@@ -323,16 +365,16 @@ export function VerseItem({
             </button>
             <button
               type='button'
-              className={`reader-action-btn ${isBookmarked ? 'is-active' : ''}`}
+              className={`reader-action-btn ${actionBookmarked ? 'is-active' : ''}`}
               onClick={event => {
                 event.stopPropagation();
                 onBookmark(location, locationKey);
               }}
-              aria-label={`${isBookmarked ? 'Remove bookmark from' : 'Bookmark'} ${reference}`}
-              title={isBookmarked ? 'Bookmarked' : 'Bookmark'}
+              aria-label={`${actionBookmarked ? 'Remove bookmark from' : 'Bookmark'} ${actionReference}`}
+              title={actionBookmarked ? 'Bookmarked' : 'Bookmark'}
             >
               <Bookmark size={15} aria-hidden='true' />
-              <span>{isBookmarked ? 'Bookmarked' : 'Bookmark'}</span>
+              <span>{actionBookmarked ? 'Bookmarked' : 'Bookmark'}</span>
             </button>
             <button
               type='button'
@@ -341,17 +383,21 @@ export function VerseItem({
                 event.stopPropagation();
                 onToggleNoteEditor();
               }}
-              aria-label={`${note ? 'Edit note for' : 'Add note to'} ${reference}`}
-              title={note ? 'Edit note' : 'Add note'}
+              aria-label={`${note && !selectionCount ? 'Edit note for' : 'Add note to'} ${actionReference}`}
+              title={note && !selectionCount ? 'Edit note' : 'Add note'}
             >
               <StickyNote size={15} aria-hidden='true' />
-              <span>{note ? 'Edit note' : 'Note'}</span>
+              <span>{note && !selectionCount ? 'Edit note' : 'Note'}</span>
             </button>
             <button
               type='button'
-              className={`reader-action-btn ${hasUnderline ? 'is-active' : ''}`}
+              className={`reader-action-btn ${actionUnderlined ? 'is-active' : ''}`}
               onClick={event => {
                 event.stopPropagation();
+                if (onUnderlineSelection) {
+                  onUnderlineSelection();
+                  return;
+                }
                 // Only the words the reader actually selected are underlined.
                 // With no selection the button explains what to do instead of
                 // silently underlining the whole verse.
@@ -365,8 +411,8 @@ export function VerseItem({
                   onNotice?.('Select the words to underline, then tap Underline.');
                 }
               }}
-              aria-label={`${hasUnderline ? 'Remove underline from' : 'Underline text in'} ${reference}`}
-              title={hasUnderline ? 'Remove underline' : 'Underline selected text'}
+              aria-label={`${actionUnderlined ? 'Remove underline from' : 'Underline text in'} ${actionReference}`}
+              title={actionUnderlined ? 'Remove underline' : 'Underline selected text'}
             >
               <Underline size={15} aria-hidden='true' />
               <span>Underline</span>
@@ -404,7 +450,7 @@ export function VerseItem({
                   className={`highlight-dot ${highlight === color ? 'is-selected' : ''}`}
                   style={{ background: color }}
                   onClick={() => onHighlight(location, color)}
-                  aria-label={`Highlight ${reference} ${color}`}
+                  aria-label={`Highlight ${actionReference} ${color}`}
                 />
               ))}
               <span className='highlight-dot-custom-wrap'>
@@ -412,7 +458,7 @@ export function VerseItem({
                   type='button'
                   className='highlight-dot highlight-dot-custom'
                   onClick={() => customColorInputRef.current?.click()}
-                  aria-label={`Choose custom highlight color for ${reference}`}
+                  aria-label={`Choose custom highlight color for ${actionReference}`}
                 >
                   <Palette size={12} aria-hidden='true' />
                 </button>
@@ -429,7 +475,7 @@ export function VerseItem({
                     // before a colour can be chosen.
                     (onCustomHighlight || onHighlight)(location, nextColor);
                   }}
-                  aria-label={`Custom highlight color for ${reference}`}
+                  aria-label={`Custom highlight color for ${actionReference}`}
                 />
               </span>
               <button type='button' className='reader-action-btn is-quiet' onClick={() => onHighlight(location, null)}>
@@ -441,13 +487,13 @@ export function VerseItem({
           {noteEditorOpen ? (
             <div className='reader-note-inline' onClick={event => event.stopPropagation()}>
               <label className='reader-note-inline__field'>
-                <span>{`Note for ${reference}`}</span>
+                <span>{`Note for ${actionReference}`}</span>
                 <textarea
                   className='reader-note-editor'
                   rows={4}
                   spellCheck
                   value={noteDraft}
-                  placeholder='Write a note for this verse'
+                  placeholder={selectionCount > 1 ? 'Add a note to each selected verse (existing notes are kept)' : 'Write a note for this verse'}
                   onChange={event => onNoteDraft(event.target.value)}
                 />
               </label>

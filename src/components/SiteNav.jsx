@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
 import { useReaderChromeStore } from '../stores/readerChromeStore';
+import { clampScrollTop } from '../lib/readerSelection.js';
 
 /**
  * The landing page navigation, shared with every page of the web app so the
@@ -82,11 +83,19 @@ export default function SiteNav({
       const panes = Array.from(document.querySelectorAll('.reader-verse-list, .reader-split-verse-list'))
         .filter(node => node.scrollHeight > node.clientHeight + 8);
       let current = window.scrollY;
+      let scroller = document.scrollingElement || document.documentElement;
       if (latestTarget && panes.includes(latestTarget)) {
         current = latestTarget.scrollTop;
+        scroller = latestTarget;
       } else if (panes.length) {
-        current = Math.max(...panes.map(node => node.scrollTop));
+        scroller = panes.reduce((highest, node) => node.scrollTop > highest.scrollTop ? node : highest);
+        current = scroller.scrollTop;
       }
+      const viewportHeight = scroller === document.scrollingElement ? window.innerHeight : scroller.clientHeight;
+      current = clampScrollTop(current, scroller.scrollHeight, viewportHeight);
+      // Hiding chrome resizes the phone scroller and may clamp its offset.
+      // Compare both positions in the new range, not against the old maximum.
+      last = clampScrollTop(last, scroller.scrollHeight, viewportHeight);
       latestTarget = null;
       let next = null;
       if (chromeLockedRef.current) {

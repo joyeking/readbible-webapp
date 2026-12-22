@@ -34,6 +34,8 @@ import './styles/landing-currently-reading.css';
 import './styles/reader-annotations.css';
 // Final reader spacing layer: text fills the reading box below the nav bar.
 import './styles/reader-spacing-fix.css';
+import './styles/phone/reader-interactions.css';
+import './styles/interaction-feedback.css';
 
 const rootElement = document.getElementById('root');
 const queryClient = new QueryClient();

@@ -9,6 +9,19 @@ landing page is the single source of truth for first impressions.
 
 ---
 
+## Reader interactions
+
+- Tap verses to add them to the selection; tap a selected verse again to remove it.
+  No selection-mode button is needed. Shift-click and native text selection still select ranges.
+- Highlight, bookmark, underline, copy, share, or add a note to the selected verses.
+  Passage notes are added to each verse without overwriting existing notes.
+- Verse spacing is tighter. On phones, chapter-end scrolling no longer toggles
+  the navigation back and forth, and the lock control fades while the last verse is visible.
+- The action pill keeps its original design, now aligned to the right with no visible scroll bar.
+- Supported browsers provide brief native vibration feedback for buttons, verse taps and chapter
+  gestures. Unsupported browsers (including iPhone Safari) continue without vibration; reduced
+  motion disables it.
+
 ## What changed in 0.2.0
 
 ### The landing page is the front door

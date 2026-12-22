@@ -11,6 +11,58 @@
    The header is collapsed rather than hidden: it also holds the floating
    Previous/Next chapter arrows (.reader-panel-nav), which must stay usable. */
 
+.app-root.page-reader .reader-verse-card {
+  padding-block: 3px !important;
+}
+
+.app-root.page-reader .reader-verse-card.is-selected .reader-verse-content,
+.app-root.page-reader .reader-verse-card.is-in-selection .reader-verse-content {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--reader-muted);
+  text-underline-offset: 5px;
+}
+
+.app-root.page-reader .reader-verse-card.is-selected,
+.app-root.page-reader .reader-verse-card.is-in-selection {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+/* Same pill as before — only shift it to the right of the reading column. */
+.app-root.page-reader .reader-verse-tools {
+  justify-self: end !important;
+}
+
+.app-root.page-reader .reader-inline-toolbar {
+  justify-content: flex-end !important;
+  scrollbar-width: none !important;
+}
+
+.app-root.page-reader .reader-inline-toolbar::-webkit-scrollbar {
+  display: none !important;
+}
+
+.app-root.page-reader .reader-selection-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--reader-popup-text, var(--reader-text));
+  font: 600 12px/1.4 var(--font-ui, sans-serif);
+}
+
+.app-root.page-reader .reader-selection-banner > button {
+  flex: 0 0 auto;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+}
+
+.app-root.page-reader .reader-selection-banner > span {
+  flex: 1 1 auto;
+}
+
 @media (min-width: 721px) {
   .app-root.page-reader .reader-layout:not(.is-split) > .reader-panel {
     padding-bottom: 0 !important;

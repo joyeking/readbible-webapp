@@ -33,6 +33,8 @@ import { loadChapterResult, searchBible } from '../data/scripture.js';
 import { ReaderNavigation } from './bible/ReaderNavigation';
 import { VerseItem } from './bible/VerseItem';
 import { useReaderChromeStore } from '../stores/readerChromeStore';
+import { clampScrollTop, formatSelectedVerses, formatVerseNumbers, getBookmarkTargets, getSelectedVerseNumbers, toggleVerseSelection } from '../lib/readerSelection.js';
+import { tapHaptic } from '../lib/haptics.js';
 
 function getReadableTextColor(backgroundHex) {
   const hex = String(backgroundHex || '').replace('#', '');
@@ -145,7 +147,9 @@ export default function Reader({
     }),
     [activeTab.bookValue, activeTab.chapter, activeTab.verse, activeTab.version],
   );
-  const [selectedVerse, setSelectedVerse] = useState(null);
+  const [selectedVerses, setSelectedVerses] = useState([]);
+  const selectedVerse = selectedVerses[0] || null;
+  const [atChapterEnd, setAtChapterEnd] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
   const [noteEditorOpen, setNoteEditorOpen] = useState(false);
@@ -215,6 +219,25 @@ export default function Reader({
     [activeTab, selectedVerse],
   );
   const selectedKey = useMemo(() => (selectedLocation ? createLocationKey(selectedLocation) : ''), [selectedLocation]);
+
+  const selectedVerseNumbers = useMemo(
+    () => verses.filter(verse => selectedVerses.includes(verse.verse)).map(verse => verse.verse),
+    [selectedVerses, verses],
+  );
+  const selectionKey = selectedVerseNumbers.join(',');
+  const isMultiSelection = selectedVerseNumbers.length > 1;
+  const selectionEnd = selectedVerseNumbers.length ? Math.max(...selectedVerseNumbers) : null;
+  const selectionReference = isMultiSelection
+    ? `${currentBook.name} ${activeTab.chapter}:${formatVerseNumbers(selectedVerseNumbers)}`
+    : undefined;
+  const selectionTargets = selectedVerseNumbers.map(verse => {
+    const location = locationForVerse(activeTab, verse);
+    return { location, key: createLocationKey(location) };
+  });
+  const allSelectedBookmarked = selectionTargets.every(target => Boolean(bookmarks[target.key]));
+  const allSelectedUnderlined = verses.filter(verse => selectedVerseNumbers.includes(verse.verse)).every(verse =>
+    underlines[createLocationKey(locationForVerse(activeTab, verse.verse))]?.some(range =>
+      range.start === 0 && range.end === verse.content.length));
 
   const chapterOptions = useMemo(() => Array.from({ length: currentBook.total }, (_, index) => index + 1), [currentBook.total]);
   const previousChapterTarget = useMemo(
@@ -290,7 +313,8 @@ export default function Reader({
   }, [partnerLocationResolved]);
 
   useEffect(() => {
-    setSelectedVerse(null);
+    setSelectedVerses([]);
+    setAtChapterEnd(false);
     setSearchText('');
     setNoteEditorOpen(false);
     setChapterNoteOpen(false);
@@ -302,8 +326,19 @@ export default function Reader({
   useEffect(() => subscribeUnderlines(setUnderlines), []);
 
   useEffect(() => {
-    setNoteDraft(selectedKey ? notes[selectedKey]?.text || '' : '');
-  }, [notes, selectedKey]);
+    const lastVerse = verseRefs.current[verses[verses.length - 1]?.verse];
+    if (loading || !lastVerse || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(([entry]) => setAtChapterEnd(entry.isIntersecting), {
+      root: readerScrollRef.current,
+      threshold: 0,
+    });
+    observer.observe(lastVerse);
+    return () => observer.disconnect();
+  }, [verses, loading, activeReaderLocation]);
+
+  useEffect(() => {
+    setNoteDraft(isMultiSelection ? '' : selectedKey ? notes[selectedKey]?.text || '' : '');
+  }, [notes, selectedKey, isMultiSelection, selectionKey]);
 
   useEffect(() => {
     setChapterNoteDraft(chapterActions?.note || '');
@@ -348,7 +383,7 @@ export default function Reader({
     }
 
     function handleClickAway(event) {
-      if (event.target?.closest?.('.reader-verse-card')) {
+      if (event.target?.closest?.('.reader-verse-card, .reader-selection-banner')) {
         return;
       }
       clearVerseSelection();
@@ -357,6 +392,27 @@ export default function Reader({
     document.addEventListener('pointerdown', handleClickAway);
     return () => document.removeEventListener('pointerdown', handleClickAway);
   }, [selectedVerse]);
+
+  useEffect(() => {
+    function captureVerseRange() {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+      const contentFor = node => (node?.nodeType === 1 ? node : node?.parentElement)?.closest?.('.reader-verse-content');
+      const anchor = contentFor(selection.anchorNode);
+      const end = contentFor(selection.focusNode);
+      if (!anchor || !end || !readerScrollRef.current?.contains(anchor) || !readerScrollRef.current.contains(end)) return;
+      const first = Number(anchor.closest('[data-verse]')?.dataset.verse);
+      const last = Number(end.closest('[data-verse]')?.dataset.verse);
+      if (first && last && first !== last) {
+        const range = getSelectedVerseNumbers(verses, first, last);
+        setSelectedVerses(previous => previous.join(',') === range.join(',') ? previous : range);
+        setNoteEditorOpen(false);
+        setHighlightPaletteOpen(false);
+      }
+    }
+    document.addEventListener('selectionchange', captureVerseRange);
+    return () => document.removeEventListener('selectionchange', captureVerseRange);
+  }, [verses]);
 
   useEffect(() => {
     if (skipHistoryCaptureRef.current) {
@@ -393,9 +449,7 @@ export default function Reader({
       const target = event.target;
       const tagName = target?.tagName ? target.tagName.toLowerCase() : '';
       if (event.key === 'Escape') {
-        setSelectedVerse(null);
-        setNoteEditorOpen(false);
-        setHighlightPaletteOpen(false);
+        clearVerseSelection();
         return;
       }
       if (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || target?.isContentEditable) {
@@ -403,6 +457,7 @@ export default function Reader({
       }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
+        tapHaptic();
         const delta = event.key === 'ArrowLeft' ? -1 : 1;
         // In split view the last-focused pane owns the arrow keys; Alt always
         // drives the partner pane so it can be navigated without a mouse.
@@ -492,6 +547,7 @@ export default function Reader({
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.3) {
         return;
       }
+      tapHaptic();
       handlePrevNextRef.current?.(dx < 0 ? 1 : -1);
     }
 
@@ -528,8 +584,9 @@ export default function Reader({
     };
 
     function handleReaderScroll() {
-      const currentScrollTop = readerScroller?.scrollTop || 0;
-      const previousScrollTop = lastCleanScrollRef.current.reader;
+      const { scrollHeight, clientHeight } = readerScroller;
+      const currentScrollTop = clampScrollTop(readerScroller.scrollTop, scrollHeight, clientHeight);
+      const previousScrollTop = clampScrollTop(lastCleanScrollRef.current.reader, scrollHeight, clientHeight);
       if (currentScrollTop < previousScrollTop - 2) {
         revealCleanChrome();
       } else if (currentScrollTop > previousScrollTop + 2) {
@@ -539,8 +596,9 @@ export default function Reader({
     }
 
     function handleWindowScroll() {
-      const currentScrollY = window.scrollY || 0;
-      const previousScrollY = lastCleanScrollRef.current.window;
+      const height = document.documentElement.scrollHeight;
+      const currentScrollY = clampScrollTop(window.scrollY || 0, height, window.innerHeight);
+      const previousScrollY = clampScrollTop(lastCleanScrollRef.current.window, height, window.innerHeight);
       if (currentScrollY < previousScrollY - 2) {
         revealCleanChrome();
       } else if (currentScrollY > previousScrollY + 2) {
@@ -563,16 +621,30 @@ export default function Reader({
     };
   }, []);
 
-  function selectVerse(verse) {
-    if (selectedVerse === verse) {
-      setSelectedVerse(null);
-      setNoteEditorOpen(false);
-      setHighlightPaletteOpen(false);
-      return;
-    }
-    setSelectedVerse(verse);
+  function selectVerse(verse, options = {}) {
+    setSelectedVerses(previous => toggleVerseSelection(previous, verse, options, verses));
     setNoteEditorOpen(false);
     setHighlightPaletteOpen(false);
+  }
+
+  function handleSelectionHighlight(location, color, custom = false) {
+    const targets = isMultiSelection ? selectionTargets.map(target => target.location) : [location];
+    targets.forEach(target => onHighlight(target, color));
+    if (color) (custom ? recordCustomHighlightColor : recordHighlightColor)(color);
+    if (!custom) {
+      onShowNotice(color ? `${isMultiSelection ? 'Selected verses' : 'Verse'} highlighted and saved.` : 'Highlight removed.');
+      setHighlightPaletteOpen(false);
+    }
+  }
+
+  function handleSelectionUnderline() {
+    const selected = verses.filter(verse => selectedVerseNumbers.includes(verse.verse));
+    selected.forEach(verse => {
+      setVerseUnderlines(createLocationKey(locationForVerse(activeTab, verse.verse)), allSelectedUnderlined
+        ? null
+        : [{ start: 0, end: verse.content.length, text: verse.content }]);
+    });
+    onShowNotice(allSelectedUnderlined ? 'Underlines removed from selected verses.' : 'Selected verses underlined and saved.');
   }
 
   async function copyText(payload) {
@@ -595,6 +667,9 @@ export default function Reader({
     if (!verseData) {
       return '';
     }
+    if (isMultiSelection && selectedVerseNumbers.includes(verseData.verse)) {
+      return formatSelectedVerses(currentBook.name, activeTab.chapter, currentVersion.name, verses, selectedVerseNumbers);
+    }
     return `${currentBook.name} ${activeTab.chapter}:${verseData.verse} ${verseData.content}`;
   }
 
@@ -603,7 +678,9 @@ export default function Reader({
       return;
     }
     const ok = await copyText(formatVersePayload(verseData));
-    onShowNotice(ok ? 'Verse copied to clipboard.' : 'Copy is not available in this browser.');
+    onShowNotice(ok
+      ? (isMultiSelection ? 'Selected verses copied to clipboard.' : 'Verse copied to clipboard.')
+      : 'Copy is not available in this browser.');
   }
 
   async function handleShareVerse(verseData) {
@@ -611,13 +688,13 @@ export default function Reader({
       return;
     }
     const payload = formatVersePayload(verseData);
+    const title = isMultiSelection
+      ? selectionReference
+      : `${currentBook.name} ${activeTab.chapter}:${verseData.verse}`;
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: `${currentBook.name} ${activeTab.chapter}:${verseData.verse}`,
-          text: payload,
-        });
-        onShowNotice('Verse shared.');
+        await navigator.share({ title, text: payload });
+        onShowNotice(isMultiSelection ? 'Selected verses shared.' : 'Verse shared.');
         return;
       } catch (error) {
         // Fall back to copy.
@@ -627,15 +704,32 @@ export default function Reader({
   }
 
   function handleBookmarkVerse(location, key) {
-    onToggleBookmark(location);
-    onShowNotice(bookmarks[key] ? 'Bookmark removed.' : 'Verse bookmarked.');
+    if (!isMultiSelection) {
+      onToggleBookmark(location);
+      onShowNotice(bookmarks[key] ? 'Bookmark removed.' : 'Verse bookmarked.');
+      return;
+    }
+    getBookmarkTargets(selectionTargets, bookmarks).forEach(target => onToggleBookmark(target.location));
+    onShowNotice(`${selectionTargets.length} verses ${allSelectedBookmarked ? 'removed from' : 'added to'} bookmarks.`);
   }
 
   function handleSaveCurrentNote() {
     if (!selectedLocation) {
       return;
     }
-    onSaveNote(selectedLocation, noteDraft);
+    if (isMultiSelection) {
+      if (!noteDraft.trim()) {
+        onShowNotice('Write a note to add to the selected verses.');
+        return;
+      }
+      // Adding a passage note must not overwrite an existing verse note.
+      selectionTargets.forEach(target => {
+        const previous = notes[target.key]?.text;
+        onSaveNote(target.location, previous ? `${previous}\n\n${noteDraft.trim()}` : noteDraft);
+      });
+    } else {
+      onSaveNote(selectedLocation, noteDraft);
+    }
     onShowNotice(noteDraft.trim() ? 'Note saved.' : 'Note cleared.');
     setNoteEditorOpen(false);
   }
@@ -729,7 +823,11 @@ export default function Reader({
   }
 
   function clearVerseSelection() {
-    setSelectedVerse(null);
+    const selection = window.getSelection();
+    if (selection?.anchorNode && readerScrollRef.current?.contains(selection.anchorNode)) {
+      selection.removeAllRanges();
+    }
+    setSelectedVerses([]);
     setNoteEditorOpen(false);
     setHighlightPaletteOpen(false);
   }
@@ -799,7 +897,7 @@ export default function Reader({
 
   return (
     <section
-      className={`reader-workspace reader-clean-reading ${cleanChromeVisible ? 'reader-clean-chrome-visible' : ''} ${readerChapterActionsHidden ? 'reader-actions-hidden' : 'reader-actions-visible'}`}
+      className={`reader-workspace reader-clean-reading ${cleanChromeVisible ? 'reader-clean-chrome-visible' : ''} ${readerChapterActionsHidden ? 'reader-actions-hidden' : 'reader-actions-visible'} ${atChapterEnd ? 'reader-at-chapter-end' : ''}`}
       style={{ '--reader-rail-width': `${railWidth}px` }}
     >
       <div className='reader-mobile-header'>
@@ -1239,7 +1337,7 @@ export default function Reader({
                 const key = createLocationKey(location);
                 const highlight = highlights[key]?.color;
                 const note = notes[key]?.text;
-                const isSelected = selectedVerse === verse.verse;
+                const isSelected = selectedVerseNumbers.includes(verse.verse);
                 const textColor = highlight ? getReadableTextColor(highlight) : undefined;
                 const isBookmarked = Boolean(bookmarks[key]);
 
@@ -1252,6 +1350,14 @@ export default function Reader({
                     location={location}
                     locationKey={key}
                     isSelected={isSelected}
+                    showTools={isMultiSelection ? verse.verse === selectionEnd : isSelected}
+                    isInSelection={isMultiSelection && selectedVerseNumbers.includes(verse.verse)}
+                    selectionCount={isMultiSelection ? selectedVerseNumbers.length : 0}
+                    selectionReference={selectionReference}
+                    selectionBookmarked={isMultiSelection ? allSelectedBookmarked : undefined}
+                    selectionUnderlined={isMultiSelection ? allSelectedUnderlined : undefined}
+                    onClearSelection={clearVerseSelection}
+                    onUnderlineSelection={isMultiSelection ? handleSelectionUnderline : undefined}
                     isBookmarked={isBookmarked}
                     highlight={highlight}
                     highlightColors={highlightColors}
@@ -1271,20 +1377,12 @@ export default function Reader({
                       setHighlightPaletteOpen(open => !open);
                       setNoteEditorOpen(false);
                     }}
-                    onHighlight={(targetLocation, color) => {
-                      onHighlight(targetLocation, color);
-                      if (color) recordHighlightColor(color);
-                      onShowNotice(color ? 'Verse highlighted and saved.' : 'Highlight removed.');
-                      setHighlightPaletteOpen(false);
-                    }}
+                    onHighlight={handleSelectionHighlight}
                     onUnderline={(targetLocation, ranges) => {
                       setVerseUnderlines(createLocationKey(targetLocation), ranges);
                       onShowNotice(ranges ? 'Text underlined and saved.' : 'Underline removed.');
                     }}
-                    onCustomHighlight={(targetLocation, color) => {
-                      onHighlight(targetLocation, color);
-                      if (color) recordCustomHighlightColor(color);
-                    }}
+                    onCustomHighlight={(targetLocation, color) => handleSelectionHighlight(targetLocation, color, true)}
                     onNotice={onShowNotice}
                     onBookmark={handleBookmarkVerse}
                     onToggleNoteEditor={() => {

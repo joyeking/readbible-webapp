@@ -65,6 +65,7 @@ import {
   showOsNotification,
 } from './lib/notifications.js';
 import readBibleLogo from './assets/read_bible_icon_production.png';
+import { handleTapFeedback } from './lib/haptics.js';
 
 const MAIN_MENU_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -2035,7 +2036,7 @@ export default function App() {
   // dashboard sidebar, floating profile controls, or reader chrome.
   if (activePage === 'landing') {
     return (
-      <div className={`app-root theme-${themeMode} page-landing`}>
+      <div className={`app-root theme-${themeMode} page-landing`} onClickCapture={handleTapFeedback}>
         <SiteNav
           themeMode={themeMode}
           onToggleTheme={() => setThemeMode(prev => (prev === 'dark' ? 'light' : 'dark'))}
@@ -2077,6 +2078,7 @@ export default function App() {
   return (
     <div
       className={`app-root theme-${themeMode} page-${activePage} reader-theme-${readerTheme} ${sidebarExpanded ? 'sidebar-expanded' : 'sidebar-collapsed'} ${cleanReadingActive ? 'reader-clean-mode' : ''}`}
+      onClickCapture={handleTapFeedback}
       style={{
         '--sidebar-expanded-width': `${sidebarWidth}px`,
         '--reader-bg': activeReaderTheme.background,

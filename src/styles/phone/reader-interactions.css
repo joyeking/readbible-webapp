@@ -1,0 +1,17 @@
+/* Only the interaction fixes: the legacy phone layout still lives in app.css. */
+@media (max-width: 720px) {
+  .app-root.page-reader .reader-verse-list {
+    overscroll-behavior-y: none !important;
+  }
+
+  .app-root.page-reader .reader-workspace.reader-at-chapter-end .reader-phone-lock-btn,
+  .app-root.page-reader .reader-workspace.reader-at-chapter-end.reader-clean-chrome-visible .reader-phone-lock-btn.is-locked {
+    opacity: 0.2 !important;
+    transition: opacity 0.2s ease;
+  }
+
+  .app-root.page-reader .reader-workspace.reader-at-chapter-end .reader-phone-lock-btn:focus-visible,
+  .app-root.page-reader .reader-workspace.reader-at-chapter-end .reader-phone-lock-btn:active {
+    opacity: 1 !important;
+  }
+}

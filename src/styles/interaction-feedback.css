@@ -1,0 +1,13 @@
+.app-root button:not(:disabled):active,
+.app-root a[href]:active {
+  opacity: 0.78;
+}
+
+/* No backing tile or light halo around the transparent book artwork. */
+.app-root .landing-brand,
+.app-root .landing-brand__logo,
+.app-root img[src*="read_bible_icon_production"] {
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
