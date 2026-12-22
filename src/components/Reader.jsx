@@ -9,8 +9,6 @@ import {
   ChevronRight,
   Columns2,
   Heart,
-  Lock,
-  LockOpen,
   Minus,
   Moon,
   MoreHorizontal,
@@ -31,6 +29,7 @@ import { loadUnderlines, setVerseUnderlines, subscribeUnderlines } from '../lib/
 import { createPortal } from 'react-dom';
 import { loadChapterResult, searchBible } from '../data/scripture.js';
 import { ReaderNavigation } from './bible/ReaderNavigation';
+import { ReaderPhoneLock } from './bible/ReaderPhoneLock';
 import { VerseItem } from './bible/VerseItem';
 import { useReaderChromeStore } from '../stores/readerChromeStore';
 import { clampScrollTop, formatSelectedVerses, formatVerseNumbers, getBookmarkTargets, getSelectedVerseNumbers, toggleVerseSelection } from '../lib/readerSelection.js';
@@ -925,17 +924,7 @@ export default function Reader({
         <span>{splitView ? 'Exit split' : 'Split view'}</span>
       </button>
 
-      <button
-        type='button'
-        className={`reader-phone-lock-btn ${chromeLocked ? 'is-locked' : ''}`}
-        onClick={handleToggleChromeLock}
-        aria-pressed={chromeLocked}
-        aria-label={chromeLocked ? 'Unlock reading navigation' : 'Lock reading navigation hidden'}
-        title={chromeLocked ? 'Unlock navigation' : 'Keep navigation hidden while reading'}
-      >
-        {chromeLocked ? <LockOpen size={17} aria-hidden='true' /> : <Lock size={17} aria-hidden='true' />}
-        <span>{chromeLocked ? 'Unlock' : 'Lock reading'}</span>
-      </button>
+      <ReaderPhoneLock locked={chromeLocked} onToggle={handleToggleChromeLock} />
 
       <div
         className='reader-top-chrome is-visible'

@@ -16,6 +16,7 @@
 
 /* Phone-only controls: never rendered outside the phone layout. */
 .reader-phone-version,
+.reader-phone-lock-area,
 .reader-phone-lock-btn { display: none; }
 
 @media (max-width: 720px) {
@@ -695,15 +696,27 @@
   .app-root.page-reader.reader-theme-muted-sage { --reader-bg: #D0D0AF !important; }
 
   /* --- Lock the scrolled-away nav / tabs in place ------------------- */
+  .app-root.page-reader .reader-phone-lock-area {
+    display: block;
+    position: fixed;
+    inset: calc(var(--phone-reader-tools-height) + env(safe-area-inset-top) + 8px)
+      max(12px, env(safe-area-inset-right))
+      calc(78px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    z-index: 900;
+    pointer-events: none;
+  }
+
   /* The control appears only once the chrome has slid away (or while it is
      already locked), so it never clutters the normal reading view. */
   .app-root.page-reader .reader-phone-lock-btn {
     display: none !important;
-    position: fixed;
-    right: 12px;
-    /* Sit above the fixed chapter footer (58px + 10px gap). */
-    bottom: calc(78px + env(safe-area-inset-bottom));
-    z-index: 900;
+    position: absolute;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    width: max-content;
+    max-width: 100%;
     align-items: center;
     justify-content: center;
     gap: 7px;
@@ -717,9 +730,10 @@
     font-size: 12px;
     font-weight: 700;
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
-    cursor: pointer;
+    cursor: grab;
     -webkit-tap-highlight-color: transparent;
   }
+  .app-root.page-reader .reader-phone-lock-btn:active { cursor: grabbing; }
   .site-nav--hidden ~ .app-shell .reader-phone-lock-btn,
   .app-root.page-reader .reader-phone-lock-btn.is-locked {
     display: inline-flex !important;
