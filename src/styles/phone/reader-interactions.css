@@ -4,6 +4,10 @@
     overscroll-behavior-y: none !important;
   }
 
+  .app-root.page-reader .reader-inline-toolbar {
+    padding-right: 0 !important;
+  }
+
   .app-root.page-reader .reader-workspace.reader-at-chapter-end .reader-phone-lock-btn,
   .app-root.page-reader .reader-workspace.reader-at-chapter-end.reader-clean-chrome-visible .reader-phone-lock-btn.is-locked {
     opacity: 0.2 !important;

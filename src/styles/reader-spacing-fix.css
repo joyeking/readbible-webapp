@@ -29,38 +29,19 @@
   border-color: transparent !important;
 }
 
-/* Same pill as before — only shift it to the right of the reading column. */
+/* Keep the original pill; start it at Highlight rather than clipping the
+   first buttons off the left edge. */
 .app-root.page-reader .reader-verse-tools {
-  justify-self: end !important;
+  justify-self: start !important;
 }
 
 .app-root.page-reader .reader-inline-toolbar {
-  justify-content: flex-end !important;
+  justify-content: flex-start !important;
   scrollbar-width: none !important;
 }
 
 .app-root.page-reader .reader-inline-toolbar::-webkit-scrollbar {
   display: none !important;
-}
-
-.app-root.page-reader .reader-selection-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--reader-popup-text, var(--reader-text));
-  font: 600 12px/1.4 var(--font-ui, sans-serif);
-}
-
-.app-root.page-reader .reader-selection-banner > button {
-  flex: 0 0 auto;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 4px;
-}
-
-.app-root.page-reader .reader-selection-banner > span {
-  flex: 1 1 auto;
 }
 
 @media (min-width: 721px) {

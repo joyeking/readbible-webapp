@@ -383,7 +383,7 @@ export default function Reader({
     }
 
     function handleClickAway(event) {
-      if (event.target?.closest?.('.reader-verse-card, .reader-selection-banner')) {
+      if (event.target?.closest?.('.reader-verse-card')) {
         return;
       }
       clearVerseSelection();
@@ -1356,7 +1356,6 @@ export default function Reader({
                     selectionReference={selectionReference}
                     selectionBookmarked={isMultiSelection ? allSelectedBookmarked : undefined}
                     selectionUnderlined={isMultiSelection ? allSelectedUnderlined : undefined}
-                    onClearSelection={clearVerseSelection}
                     onUnderlineSelection={isMultiSelection ? handleSelectionUnderline : undefined}
                     isBookmarked={isBookmarked}
                     highlight={highlight}

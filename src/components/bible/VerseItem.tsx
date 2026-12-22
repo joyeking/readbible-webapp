@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { BibleLocation, Verse } from '../../types/bible';
-import { Bookmark, Copy, Highlighter, Palette, Share2, StickyNote, Underline, X } from 'lucide-react';
+import { Bookmark, Copy, Highlighter, Palette, Share2, StickyNote, Underline } from 'lucide-react';
 import { getRedLetterRanges } from '../../data/redLetter.js';
 
 interface VerseItemProps {
@@ -16,7 +16,6 @@ interface VerseItemProps {
   selectionReference?: string;
   selectionBookmarked?: boolean;
   selectionUnderlined?: boolean;
-  onClearSelection?: () => void;
   onUnderlineSelection?: () => void;
   isBookmarked: boolean;
   highlight?: string;
@@ -125,7 +124,6 @@ export function VerseItem({
   selectionReference,
   selectionBookmarked,
   selectionUnderlined,
-  onClearSelection,
   onUnderlineSelection,
   isBookmarked,
   highlight,
@@ -340,15 +338,6 @@ export function VerseItem({
       ) : null}
       {showTools ? (
         <div className={`reader-verse-tools ${selectionCount > 1 ? 'is-multi-selection' : ''}`} aria-label={`${actionReference} actions`}>
-          <div className='reader-selection-banner'>
-            <span role='status'>{selectionCount > 1 ? `Selected: ${actionReference} (${selectionCount} verses)` : reference}</span>
-            <button type='button' className='reader-action-btn' onClick={event => {
-              event.stopPropagation();
-              onClearSelection?.();
-            }} aria-label='Clear verse selection' title='Clear selection'>
-              <X size={16} aria-hidden='true' />
-            </button>
-          </div>
           <div className='reader-inline-toolbar'>
             <button
               type='button'

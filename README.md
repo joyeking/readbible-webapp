@@ -17,7 +17,7 @@ landing page is the single source of truth for first impressions.
   Passage notes are added to each verse without overwriting existing notes.
 - Verse spacing is tighter. On phones, chapter-end scrolling no longer toggles
   the navigation back and forth, and the lock control fades while the last verse is visible.
-- The action pill keeps its original design, now aligned to the right with no visible scroll bar.
+- The action pill keeps its original design, starts at Highlight, and has no visible scroll bar.
 - Supported browsers provide brief native vibration feedback for buttons, verse taps and chapter
   gestures. Unsupported browsers (including iPhone Safari) continue without vibration; reduced
   motion disables it.
