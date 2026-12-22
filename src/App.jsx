@@ -1342,6 +1342,7 @@ export default function App() {
     setTabs(prev => [...prev, nextTab]);
     setActiveTabId(nextTab.id);
     setActivePage('reader');
+    return nextTab.id;
   }
 
   function handleTabClose(tabId) {

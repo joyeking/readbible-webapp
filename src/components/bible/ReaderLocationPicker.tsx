@@ -6,6 +6,7 @@ import { sortVersionsForMenu, isVersionAvailable } from '../../data/catalog.js';
 
 interface ReaderLocationPickerProps {
   open: boolean;
+  initialStep?: 'book' | 'chapter';
   books: BibleBook[];
   versions: BibleVersion[];
   activeBook?: BibleBook;
@@ -17,6 +18,7 @@ interface ReaderLocationPickerProps {
 
 export function ReaderLocationPicker({
   open,
+  initialStep = 'book',
   books,
   versions,
   activeBook,
@@ -30,20 +32,19 @@ export function ReaderLocationPicker({
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const backButtonRef = useRef<HTMLButtonElement | null>(null);
   const activeBookRef = useRef<HTMLButtonElement | null>(null);
+  const activeChapterRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (open) {
-      setStep('book');
-      setSelectedBook(null);
-      window.setTimeout(() => {
-        sheetRef.current?.focus?.();
-        // Land on the book currently being read instead of the top of Genesis.
-        activeBookRef.current?.scrollIntoView?.({ block: 'center' });
-      }, 60);
-    }
-    // Only the open transition should reset the sheet.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+    if (!open) return;
+    setStep(initialStep);
+    setSelectedBook(null);
+    const timer = window.setTimeout(() => {
+      sheetRef.current?.focus({ preventScroll: true });
+      const current = initialStep === 'chapter' ? activeChapterRef : activeBookRef;
+      current.current?.scrollIntoView({ block: 'center' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [open, initialStep]);
 
   useEffect(() => {
     if (!open) {
@@ -77,10 +78,10 @@ export function ReaderLocationPicker({
   }
 
   function handlePickChapter(chapter: number) {
-    if (!selectedBook) {
+    if (!currentBook) {
       return;
     }
-    onUpdateLocation({ bookValue: selectedBook.value, chapter, verse: 1 });
+    onUpdateLocation({ bookValue: currentBook.value, chapter, verse: 1 });
     onClose();
   }
 
@@ -180,6 +181,7 @@ export function ReaderLocationPicker({
                 {Array.from({ length: chapterCount }, (_, index) => index + 1).map(chapter => (
                   <button
                     key={chapter}
+                    ref={chapter === activeChapter ? activeChapterRef : undefined}
                     type='button'
                     role='option'
                     aria-selected={chapter === activeChapter}

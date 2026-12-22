@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import type { BibleBook, BibleVersion, ReaderTab, Verse } from '../../types/bible';
 import { Check, ChevronDown, Menu, Minus, MoreHorizontal, Palette, Plus, Search, Type, Volume2, VolumeX, X } from 'lucide-react';
@@ -59,6 +59,7 @@ interface SelectMenuProps {
 }
 
 function SelectMenu({
+  id,
   label,
   className,
   valueClass,
@@ -94,12 +95,18 @@ function SelectMenu({
       return undefined;
     }
     const frame = requestAnimationFrame(() => {
-      menuRef.current
-        ?.querySelector('[aria-selected="true"]')
-        ?.scrollIntoView({ block: 'center' });
+      const option = menuRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+      option?.scrollIntoView({ block: 'center' });
+      if (id === 'chapter' || id === 'book') option?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, activeValue]);
+  }, [open, activeValue, id]);
+
+  function restoreMenuFocus() {
+    if ((id === 'chapter' || id === 'book') && menuRef.current?.contains(document.activeElement)) {
+      menuRef.current.querySelector<HTMLButtonElement>('.reader-custom-menu__trigger')?.focus({ preventScroll: true });
+    }
+  }
 
   useEffect(() => {
     if (!open) {
@@ -114,6 +121,7 @@ function SelectMenu({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        restoreMenuFocus();
         onClose();
       }
     }
@@ -158,6 +166,7 @@ function SelectMenu({
         disabled={option.disabled}
         onClick={() => {
           onSelect(option.value);
+          restoreMenuFocus();
           onClose();
         }}
       >
@@ -266,8 +275,11 @@ function SelectMenu({
   );
 }
 
+type LocationMenu = 'book' | 'chapter' | 'version' | null;
+
 interface ReaderNavigationProps {
   activeTab: ReaderTab;
+  newTabId?: string | null;
   versions: BibleVersion[];
   books: BibleBook[];
   verses: Verse[];
@@ -304,6 +316,8 @@ export interface ReaderLocationSelectsProps {
   activeBook?: BibleBook;
   activeVersion?: BibleVersion;
   chapterOptions: number[];
+  openMenu: LocationMenu;
+  setOpenMenu: Dispatch<SetStateAction<LocationMenu>>;
   onUpdateLocation: (updates: Partial<ReaderTab>) => void;
 }
 
@@ -319,9 +333,10 @@ export function ReaderLocationSelects({
   activeBook,
   activeVersion,
   chapterOptions,
+  openMenu,
+  setOpenMenu,
   onUpdateLocation,
 }: ReaderLocationSelectsProps) {
-  const [openMenu, setOpenMenu] = useState<'book' | 'chapter' | 'version' | null>(null);
 
   // Active translation first, then the working ones, unavailable ones last.
   const versionOptions = useMemo(() => {
@@ -399,6 +414,7 @@ export function ReaderLocationSelects({
 
 export function ReaderNavigation({
   activeTab,
+  newTabId,
   versions,
   books,
   chapterOptions,
@@ -429,7 +445,8 @@ export function ReaderNavigation({
   const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchRect, setSearchRect] = useState<{ top: number; left: number; width: number } | null>(null);
-  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<LocationMenu>(null);
+  const [locationPickerStep, setLocationPickerStep] = useState<'book' | 'chapter' | null>(null);
   const [phoneVersionOpen, setPhoneVersionOpen] = useState(false);
   const themePickerRef = useRef<HTMLDivElement | null>(null);
   const searchWrapRef = useRef<HTMLLabelElement | null>(null);
@@ -440,6 +457,15 @@ export function ReaderNavigation({
   const activeBook = books.find(book => book.value === activeTab.bookValue) || books[0];
   const activeTheme = readerThemes.find(theme => theme.id === readerTheme) || readerThemes[0];
   const currentVersionValue = activeVersion?.value || activeTab.version;
+
+  useEffect(() => {
+    if (!newTabId) return;
+    if (window.matchMedia('(max-width: 720px)').matches) {
+      setLocationPickerStep('book');
+    } else {
+      setOpenMenu('book');
+    }
+  }, [newTabId]);
   // Active translation first, available ones next, unavailable ones last.
   const phoneVersionOptions = useMemo(() => {
     const rank = (option: { value: string; disabled: boolean }) => (option.value === currentVersionValue ? 0 : option.disabled ? 2 : 1);
@@ -584,13 +610,15 @@ export function ReaderNavigation({
         activeBook={activeBook}
         activeVersion={activeVersion}
         chapterOptions={chapterOptions}
+        openMenu={openMenu}
+        setOpenMenu={setOpenMenu}
         onUpdateLocation={onUpdateLocation}
       />
 
       <PhoneLocationTrigger
         book={activeBook}
         chapter={activeTab.chapter}
-        onClick={() => setLocationPickerOpen(true)}
+        onClick={() => setLocationPickerStep('book')}
       />
 
       {/* Phone: translation lives in the nav bar, beside the book/chapter pill. */}
@@ -847,13 +875,14 @@ export function ReaderNavigation({
       </div>
 
       <ReaderLocationPicker
-        open={locationPickerOpen}
+        open={locationPickerStep !== null}
+        initialStep={locationPickerStep ?? 'book'}
         books={books}
         versions={versions}
         activeBook={activeBook}
         activeChapter={activeTab.chapter}
         activeVersion={activeVersion}
-        onClose={() => setLocationPickerOpen(false)}
+        onClose={() => setLocationPickerStep(null)}
         onUpdateLocation={onUpdateLocation}
       />
     </nav>

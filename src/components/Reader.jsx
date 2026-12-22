@@ -183,6 +183,7 @@ export default function Reader({
   const [chapterFloatOpen, setChapterFloatOpen] = useState(false);
   const [chapterNoteDraft, setChapterNoteDraft] = useState('');
   const [tabBookMenuOpenFor, setTabBookMenuOpenFor] = useState(null);
+  const [newTabId, setNewTabId] = useState(null);
   const [tabBookMenuAnchor, setTabBookMenuAnchor] = useState(null);
   const [collapsedTestaments, setCollapsedTestaments] = useState({});
   const [highlightPaletteOpen, setHighlightPaletteOpen] = useState(false);
@@ -980,7 +981,12 @@ export default function Reader({
                   key={tab.id}
                   className={`reader-tab-btn ${tab.id === activeTab.id ? 'active' : ''} ${splitView && partnerTab?.id === tab.id ? 'reader-tab-partner' : ''} ${tabBookMenuOpenFor === tab.id ? 'menu-open' : ''}`}
                 >
-                  <button type='button' className='reader-tab-main' onClick={() => onSelectTab(tab.id)}>
+                  <button
+                    type='button'
+                    className='reader-tab-main'
+                    aria-current={tab.id === activeTab.id ? 'true' : undefined}
+                    onClick={() => onSelectTab(tab.id)}
+                  >
                     <span>{`${getTabBookName(books, tab.bookValue)} ${tab.chapter}`}</span>
                   </button>
                   <button
@@ -1092,7 +1098,7 @@ export default function Reader({
                   ) : null}
                 </div>
               ))}
-              <button type='button' className='reader-tab-add' onClick={onAddTab}>
+              <button type='button' className='reader-tab-add' onClick={() => setNewTabId(onAddTab())}>
                 <span>New tab</span>
                 <Plus size={14} aria-hidden='true' />
               </button>
@@ -1113,6 +1119,7 @@ export default function Reader({
 
         <ReaderNavigation
           activeTab={activeTab}
+          newTabId={newTabId}
           versions={versions}
           books={books}
           verses={verses}

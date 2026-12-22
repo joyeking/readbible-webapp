@@ -219,3 +219,45 @@
     transition-duration: 0.01ms !important;
   }
 }
+.app-root.page-reader .reader-tabs-bar {
+  --reader-tab-ink: color-mix(in srgb, var(--chrome-text) 64%, var(--chrome-accent));
+  --reader-tab-paper: color-mix(in srgb, var(--chrome-bg) 91%, var(--reader-tab-ink));
+}
+
+.app-root.page-reader .reader-tabs-list .reader-tab-btn {
+  position: relative;
+  border: 1px solid var(--chrome-line) !important;
+  background: color-mix(in srgb, var(--chrome-bg) 96%, var(--reader-tab-ink)) !important;
+  color: var(--chrome-text) !important;
+  box-shadow: none !important;
+}
+
+.app-root.page-reader .reader-tabs-list .reader-tab-btn.active {
+  border-color: color-mix(in srgb, var(--reader-tab-ink) 48%, var(--chrome-bg)) !important;
+  background: var(--reader-tab-paper) !important;
+  font-weight: 700;
+  text-decoration: none !important;
+}
+
+.app-root.page-reader .reader-tabs-list .reader-tab-btn.active::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 8px;
+  width: 5px;
+  height: 7px;
+  background: var(--reader-tab-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  pointer-events: none;
+}
+
+.app-root.page-reader .reader-tabs-list .reader-tab-add {
+  border: 1px dashed color-mix(in srgb, var(--reader-tab-ink) 44%, var(--chrome-bg)) !important;
+  background: transparent !important;
+  color: var(--chrome-text) !important;
+}
+
+.app-root.page-reader .reader-tabs-list .reader-tab-add:hover,
+.app-root.page-reader .reader-tabs-list .reader-tab-btn:not(.active):hover {
+  background: var(--reader-tab-paper) !important;
+}
