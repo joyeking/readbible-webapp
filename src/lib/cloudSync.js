@@ -73,20 +73,24 @@ export async function deleteSavedItem(kind, location, { chapterScope = false } =
   await authRequest(`/api/${kind}?${query}`, { method: 'DELETE' });
 }
 
-/** Pull every collection the user has saved on the account. */
-export async function pullUserData() {
-  const [notesRes, bookmarksRes, highlightsRes, progressRes] = await Promise.all([
-    authRequest(`/api/notes?limit=${MAX_PAGE}`),
-    authRequest(`/api/bookmarks?limit=${MAX_PAGE}`),
-    authRequest(`/api/highlights?limit=${MAX_PAGE}`),
-    authRequest('/api/progress'),
-  ]);
-  return {
-    notes: notesRes.notes || [],
-    bookmarks: bookmarksRes.bookmarks || [],
-    highlights: highlightsRes.highlights || [],
-    progress: progressRes.progress || null,
-  };
+/** Pull the saved collections and upload any items still only on this device. */
+export async function syncSavedCollections(applyCollections) {
+  const collections = await Promise.all(['notes', 'bookmarks', 'highlights'].map(async kind => {
+    const response = await authRequest(`/api/${kind}?limit=${MAX_PAGE}`);
+    if (!Array.isArray(response?.[kind])) throw new Error(`Invalid ${kind} response.`);
+    return [kind, response[kind]];
+  }));
+  const localOnly = applyCollections(Object.fromEntries(collections));
+  const uploads = await Promise.allSettled(localOnly.map(({ kind, item, chapterScope }) =>
+    pushSavedItem(kind, item, { chapterScope }),
+  ));
+  const failed = uploads.find(result => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+export async function pullReadingProgress() {
+  const response = await authRequest('/api/progress');
+  return response.progress || null;
 }
 
 /** Convert API rows into the app's savedState maps for one collection kind. */

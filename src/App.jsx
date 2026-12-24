@@ -52,9 +52,10 @@ import {
   bookValueFromApiName,
   deleteSavedItem,
   mergeCloudCollections,
-  pullUserData,
+  pullReadingProgress,
   pushReadingProgress,
   pushSavedItem,
+  syncSavedCollections,
 } from './lib/cloudSync.js';
 import { getDateKey, getDayIndexForDate, getChapterRangeForDay, getTodayReading, isTimeDueNow, mergePlanLibraries, normalizePlan } from './lib/planUtils.js';
 import {
@@ -374,6 +375,7 @@ export default function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileMode, setProfileMode] = useState('login');
   const [profileStatus, setProfileStatus] = useState('');
+  const [savedSyncStatus, setSavedSyncStatus] = useState('');
   const [memoryBusy, setMemoryBusy] = useState(false);
   // Desktop OAuth sign-in: the desktop app opens the Supabase OAuth authorize
   // URL, and the browser lands on this app's consent page (/auth?authorization_id=...).
@@ -403,14 +405,13 @@ export default function App() {
   // must read the current page rather than the render-time closure value.
   const activePageRef = useRef(activePage);
   activePageRef.current = activePage;
-  const autoSyncInFlightRef = useRef(false);
+  const savedSyncInFlightRef = useRef(null);
   const lastSavedBackupRef = useRef(0);
 
   // Additive cloud merge: cloud items fill gaps, the newer version of an
   // existing item wins, and nothing is ever removed from this browser. A
   // timestamped local backup is taken before the first merge in an hour.
   const mergeAndApplyCloudCollections = useCallback(cloud => {
-    if (!cloud) return null;
     if (Date.now() - lastSavedBackupRef.current > 60 * 60 * 1000) {
       backupSavedState(savedStateRef.current);
       lastSavedBackupRef.current = Date.now();
@@ -419,11 +420,29 @@ export default function App() {
     if (JSON.stringify(merged) !== JSON.stringify(savedStateRef.current)) {
       setSavedState(merged);
     }
-    localOnly.forEach(({ kind, item, chapterScope }) => {
-      pushSavedItem(kind, item, { chapterScope }).catch(() => {});
-    });
-    return { merged, localOnly };
+    return localOnly;
   }, []);
+
+  const syncAccountSavedItems = useCallback(() => {
+    const { user, status } = useAuthStore.getState();
+    if (!user || status !== 'authenticated') {
+      return Promise.reject(new Error('Sign in to sync saved items.'));
+    }
+    if (savedSyncInFlightRef.current?.userId === user.id) {
+      return savedSyncInFlightRef.current.promise;
+    }
+    const promise = syncSavedCollections(cloud => {
+      const account = useAuthStore.getState();
+      if (account.status !== 'authenticated' || account.user?.id !== user.id) {
+        throw new Error('The signed-in account changed during sync.');
+      }
+      return mergeAndApplyCloudCollections(cloud);
+    }).finally(() => {
+      if (savedSyncInFlightRef.current?.promise === promise) savedSyncInFlightRef.current = null;
+    });
+    savedSyncInFlightRef.current = { userId: user.id, promise };
+    return promise;
+  }, [mergeAndApplyCloudCollections]);
 
   const [chapterState, setChapterState] = useState({
     verses: [],
@@ -911,18 +930,18 @@ export default function App() {
     }
     // A new sign-in starts fresh: whatever the account has is the position
     // to resume from unless the user moves locally after this point.
+    setSavedSyncStatus('');
     userMovedRef.current = false;
     cloudSyncedUserIdRef.current = authUser.id;
     cloudPullDoneRef.current = false;
     let cancelled = false;
     (async () => {
       try {
-        const cloud = await pullUserData();
+        const [progress] = await Promise.all([
+          pullReadingProgress().catch(() => null),
+          syncAccountSavedItems().catch(() => {}),
+        ]);
         if (cancelled) return;
-        // Merge against the latest committed state (ref, not the effect
-        // closure), so a mutation that landed mid-pull isn't clobbered.
-        // mergeAndApplyCloudCollections never deletes a local item.
-        mergeAndApplyCloudCollections(cloud);
         // Whether this device still sits on the untouched starter tab. Used
         // below to decide if a cloud position may safely be restored.
         const first = tabsRef.current[0];
@@ -953,7 +972,7 @@ export default function App() {
             // The progress endpoint wins over a stale tab snapshot. Applying
             // it here (instead of navigate()) also keeps the landing page put.
             if (
-              cloud.progress &&
+              progress &&
               !userMovedRef.current &&
               (activePageRef.current !== 'reader' || pristine)
             ) {
@@ -961,7 +980,7 @@ export default function App() {
                 ? cloudState.tabs.map(tab => normalizeTab(tab)).filter(Boolean)
                 : [];
               const targetId = cloudTabs.find(tab => tab.id === cloudState.activeTabId)?.id || cloudTabs[0]?.id;
-              applyCloudReadingPosition(cloud.progress, targetId);
+              applyCloudReadingPosition(progress, targetId);
             }
           }
           await authRequest('/api/memory', {
@@ -986,7 +1005,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authStatus, authUser?.id, mergeAndApplyCloudCollections]);
+  }, [authStatus, authUser?.id, syncAccountSavedItems]);
 
   // Auto-refresh saved items from the account so highlights, notes and
   // bookmarks saved in another browser/device show up here without a reload.
@@ -994,19 +1013,11 @@ export default function App() {
   // account is missing is uploaded back on the same pass.
   useEffect(() => {
     if (authStatus !== 'authenticated' || !authUser?.id) return undefined;
-    let cancelled = false;
 
-    async function runAutoSync() {
-      if (!cloudPullDoneRef.current || autoSyncInFlightRef.current) return;
-      autoSyncInFlightRef.current = true;
-      try {
-        const cloud = await pullUserData();
-        if (!cancelled && cloud) mergeAndApplyCloudCollections(cloud);
-      } catch {
+    function runAutoSync() {
+      syncAccountSavedItems().catch(() => {
         // Transient/offline failure: keep the local copy and retry later.
-      } finally {
-        autoSyncInFlightRef.current = false;
-      }
+      });
     }
 
     const timer = window.setInterval(runAutoSync, CLOUD_SAVED_SYNC_INTERVAL_MS);
@@ -1017,12 +1028,11 @@ export default function App() {
     window.addEventListener('focus', handleFocus);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
-      cancelled = true;
       window.clearInterval(timer);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [authStatus, authUser?.id, cloudSyncTick, mergeAndApplyCloudCollections]);
+  }, [authStatus, authUser?.id, syncAccountSavedItems]);
 
   // Debounced reading-progress push: a signed-in user's current location
   // follows them across devices.
@@ -1658,7 +1668,9 @@ export default function App() {
     });
     if (authStatus === 'authenticated') {
       const sync = item ? pushSavedItem('highlights', item) : deleteSavedItem('highlights', location);
-      sync.catch(() => {});
+      sync.catch(() => {
+        if (item) setReaderNotice('Highlight saved on this device. Use Sync now in Saved to retry the upload.');
+      });
     }
   }
 
@@ -1901,9 +1913,20 @@ export default function App() {
     }
   }
 
-  // Manual "Sync" from the profile menu: two-way merge of the plan library
-  // (what the desktop app shares through the account memory blob) plus a
-  // pull/merge of saved items, then push local-only items back up.
+  async function handleSavedSyncNow() {
+    if (!profileUser || memoryBusy) return;
+    setMemoryBusy(true);
+    setSavedSyncStatus('Syncing saved items…');
+    try {
+      await syncAccountSavedItems();
+      setSavedSyncStatus('Saved items synced with your account.');
+    } catch {
+      setSavedSyncStatus('Could not sync saved items. Your changes are still on this device.');
+    } finally {
+      setMemoryBusy(false);
+    }
+  }
+
   async function handleProfileSyncNow() {
     if (!profileUser || memoryBusy) {
       return;
@@ -1911,15 +1934,15 @@ export default function App() {
     setMemoryBusy(true);
     setProfileStatus('Syncing…');
     try {
+      await syncAccountSavedItems();
       const mergedPlans = await pushPlanLibraryToCloud(plansRef.current);
       setPlans(mergedPlans);
-      const cloud = await pullUserData();
-      mergeAndApplyCloudCollections(cloud);
       try {
         const memoryResponse = await authRequest('/api/memory');
         const cloudState = memoryResponse?.memory?.data?.data;
         if (cloudState && typeof cloudState === 'object') applyCloudMemoryState(cloudState);
-        if (cloud.progress) applyCloudReadingPosition(cloud.progress);
+        const progress = await pullReadingProgress();
+        if (progress) applyCloudReadingPosition(progress);
       } catch (error) {
         // A missing memory blob is not fatal; structured data already synced.
       }
@@ -2326,7 +2349,8 @@ export default function App() {
             <SavedPage
               savedCollections={savedCollections}
               onOpenLocation={openReaderAt}
-              onSync={handleProfileSyncNow}
+              onSync={handleSavedSyncNow}
+              syncStatus={savedSyncStatus}
               syncing={memoryBusy}
               signedIn={Boolean(profileUser)}
             />

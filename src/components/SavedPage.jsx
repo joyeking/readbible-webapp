@@ -84,7 +84,7 @@ function sortSavedItems(items, sortMode) {
   return nextItems.sort((a, b) => getSavedTime(b) - getSavedTime(a));
 }
 
-export default function SavedPage({ savedCollections, onOpenLocation, onSync, syncing = false, signedIn = false }) {
+export default function SavedPage({ savedCollections, onOpenLocation, onSync, syncStatus, syncing = false, signedIn = false }) {
   const { bookmarkItems, highlightItems } = savedCollections;
   const totalSaved = bookmarkItems.length + highlightItems.length;
   const [activeTab, setActiveTab] = useState('all');
@@ -212,6 +212,7 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
         </div>
       </header>
 
+      <div role='status' hidden={!signedIn || !syncStatus}>{signedIn ? syncStatus : ''}</div>
       <div className='saved-filter-bar' aria-label='Saved item filters'>
         <div className='saved-tabs' role='tablist' aria-label='Saved item type'>
           {[
