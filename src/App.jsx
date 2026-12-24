@@ -1070,7 +1070,6 @@ export default function App() {
     () => ({
       bookmarkItems: Object.values(savedState.bookmarks),
       highlightItems: Object.values(savedState.highlights),
-      lovedChapterItems: Object.values(savedState.chapterLikes),
       noteItems: Object.values(savedState.notes),
     }),
     [savedState],
@@ -1602,7 +1601,7 @@ export default function App() {
     openReaderAt(location);
   }
 
-  function handleBookmarkToggle(location) {
+  function handleBookmarkToggle(location, preview = getSavedVersePreview(location, currentVerses)) {
     const key = createLocationKey(location);
     const item = savedState.bookmarks[key]
       ? null
@@ -1610,7 +1609,7 @@ export default function App() {
           key,
           ...location,
           label: getLocationLabel(location),
-          preview: getSavedVersePreview(location, currentVerses),
+          preview,
           savedAt: new Date().toISOString(),
         };
     setSavedState(prev => {
@@ -2053,6 +2052,8 @@ export default function App() {
         />
         <LandingPage
           dailyVerse={dailyVerse}
+          bookmarks={savedState.bookmarks}
+          onToggleBookmark={handleBookmarkToggle}
           versionCount={VERSIONS.filter(isVersionAvailable).length}
           downloadLinks={getDesktopDownloadLinks()}
           themeMode={themeMode}

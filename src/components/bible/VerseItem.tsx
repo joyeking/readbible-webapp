@@ -16,6 +16,7 @@ interface VerseItemProps {
   selectionReference?: string;
   selectionBookmarked?: boolean;
   selectionUnderlined?: boolean;
+  prioritizeUnderline?: boolean;
   onUnderlineSelection?: () => void;
   isBookmarked: boolean;
   highlight?: string;
@@ -124,6 +125,7 @@ export function VerseItem({
   selectionReference,
   selectionBookmarked,
   selectionUnderlined,
+  prioritizeUnderline = false,
   onUnderlineSelection,
   isBookmarked,
   highlight,
@@ -173,12 +175,26 @@ export function VerseItem({
   const hasUnderline = underlineRanges.length > 0;
   const actionUnderlined = selectionUnderlined ?? hasUnderline;
 
+  useEffect(() => {
+    if (!showTools || !highlightPaletteOpen) return;
+    const input = customColorInputRef.current;
+    if (!input) return;
+    const commitColor = () => {
+      setCustomColor(input.value);
+      (onCustomHighlight || onHighlight)(location, input.value);
+    };
+    // Native change commits the color after the picker closes; input fires while dragging.
+    input.addEventListener('change', commitColor);
+    return () => input.removeEventListener('change', commitColor);
+  }, [highlightPaletteOpen, showTools, location, onCustomHighlight, onHighlight]);
+
   // Keep the highlighted words captured while the verse is selected. On
   // touch devices the selection is made with a long press, and tapping a
   // toolbar button would otherwise lose it before the click handler runs.
   useEffect(() => {
-    if (!isSelected) {
-      return undefined;
+    if (!showTools || !prioritizeUnderline) {
+      selectionRef.current = null;
+      return;
     }
     function captureSelection() {
       const range = getSelectionRange(contentRef.current);
@@ -186,9 +202,10 @@ export function VerseItem({
         selectionRef.current = range;
       }
     }
+    captureSelection();
     document.addEventListener('selectionchange', captureSelection);
     return () => document.removeEventListener('selectionchange', captureSelection);
-  }, [isSelected]);
+  }, [showTools, prioritizeUnderline]);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (isInteractiveTarget(event.target)) {
@@ -199,6 +216,38 @@ export function VerseItem({
       onSelect(verse.verse, { extend: event.shiftKey });
     }
   }
+
+  const underlineAction = (
+    <button
+      type='button'
+      className={`reader-action-btn ${actionUnderlined ? 'is-active' : ''}`}
+      onClick={event => {
+        event.stopPropagation();
+        if (onUnderlineSelection) {
+          onUnderlineSelection();
+          return;
+        }
+        // Only the words the reader actually selected are underlined.
+        // With no selection the button explains what to do instead of
+        // silently underlining the whole verse.
+        const picked = getSelectionRange(contentRef.current) || selectionRef.current;
+        if (picked) {
+          onUnderline(location, [...underlineRanges, picked]);
+          selectionRef.current = null;
+          if (hasSelectionInside(contentRef.current)) window.getSelection()?.removeAllRanges();
+        } else if (hasUnderline) {
+          onUnderline(location, null);
+        } else {
+          onNotice?.('Select the words to underline, then tap Underline.');
+        }
+      }}
+      aria-label={`${actionUnderlined ? 'Remove underline from' : 'Underline text in'} ${actionReference}`}
+      title={actionUnderlined ? 'Remove underline' : 'Underline selected text'}
+    >
+      <Underline size={15} aria-hidden='true' />
+      <span>Underline</span>
+    </button>
+  );
 
   return (
     <article
@@ -219,34 +268,9 @@ export function VerseItem({
           const focus = selection.focusNode?.parentElement?.closest('.reader-verse-card');
           if (anchor && focus && anchor !== focus) return;
         }
-        if (hasSelectionInside(event.currentTarget)) {
-          // Finishing a text selection opens (or keeps) the toolbar; it must
-          // not toggle the verse off again.
-          if (!isSelected) {
-            onSelect(verse.verse, { ensure: true });
-          }
-          return;
-        }
+        // Native text selection is handled by the reader's selectionchange listener.
+        if (hasSelectionInside(contentRef.current)) return;
         onSelect(verse.verse);
-      }}
-      onTouchEnd={event => {
-        if (!isInteractiveTarget(event.target)) {
-          const range = getSelectionRange(contentRef.current);
-          if (range) {
-            selectionRef.current = range;
-          }
-        }
-      }}
-      onMouseUp={event => {
-        // Remember the selected text before a toolbar button takes focus, but
-        // never overwrite it when the pointer landed on a toolbar button.
-        if (!isInteractiveTarget(event.target)) {
-          const range = getSelectionRange(contentRef.current);
-          if (range) selectionRef.current = range;
-        }
-        if (hasSelectionInside(event.currentTarget) && !isSelected) {
-          onSelect(verse.verse, { ensure: true });
-        }
       }}
       tabIndex={0}
       onKeyDown={onKeyDown}
@@ -338,7 +362,8 @@ export function VerseItem({
       ) : null}
       {showTools ? (
         <div className={`reader-verse-tools ${selectionCount > 1 ? 'is-multi-selection' : ''}`} aria-label={`${actionReference} actions`}>
-          <div className='reader-inline-toolbar'>
+          <div key={prioritizeUnderline ? 'text-selection' : 'verse-selection'} className='reader-inline-toolbar'>
+            {prioritizeUnderline ? underlineAction : null}
             <button
               type='button'
               className={`reader-action-btn ${highlight ? 'is-active' : ''}`}
@@ -378,34 +403,7 @@ export function VerseItem({
               <StickyNote size={15} aria-hidden='true' />
               <span>{note && !selectionCount ? 'Edit note' : 'Note'}</span>
             </button>
-            <button
-              type='button'
-              className={`reader-action-btn ${actionUnderlined ? 'is-active' : ''}`}
-              onClick={event => {
-                event.stopPropagation();
-                if (onUnderlineSelection) {
-                  onUnderlineSelection();
-                  return;
-                }
-                // Only the words the reader actually selected are underlined.
-                // With no selection the button explains what to do instead of
-                // silently underlining the whole verse.
-                const picked = getSelectionRange(contentRef.current) || selectionRef.current;
-                if (picked) {
-                  onUnderline(location, hasUnderline ? [...underlineRanges, picked] : [picked]);
-                  selectionRef.current = null;
-                } else if (hasUnderline) {
-                  onUnderline(location, null);
-                } else {
-                  onNotice?.('Select the words to underline, then tap Underline.');
-                }
-              }}
-              aria-label={`${actionUnderlined ? 'Remove underline from' : 'Underline text in'} ${actionReference}`}
-              title={actionUnderlined ? 'Remove underline' : 'Underline selected text'}
-            >
-              <Underline size={15} aria-hidden='true' />
-              <span>Underline</span>
-            </button>
+            {!prioritizeUnderline ? underlineAction : null}
             <button
               type='button'
               className='reader-action-btn'
@@ -455,15 +453,7 @@ export function VerseItem({
                   ref={customColorInputRef}
                   className='reader-custom-color-input'
                   type='color'
-                  value={customColor}
-                  onChange={event => {
-                    const nextColor = event.target.value;
-                    setCustomColor(nextColor);
-                    // Keep the palette open while the native colour picker is
-                    // being dragged; closing it here dismisses the picker
-                    // before a colour can be chosen.
-                    (onCustomHighlight || onHighlight)(location, nextColor);
-                  }}
+                  defaultValue={customColor}
                   aria-label={`Custom highlight color for ${actionReference}`}
                 />
               </span>

@@ -1,5 +1,19 @@
 /* Saved page finishing layer: book colours and the inline sync control. */
 
+.saved-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+@media (min-width: 800px) {
+  .saved-groups.is-paired {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .saved-groups.is-paired .saved-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  }
+}
 .saved-card.saved-card-bookmarks,
 .saved-card.saved-card-loved {
   background: var(--saved-accent, var(--chrome-accent)) !important;

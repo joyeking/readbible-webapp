@@ -1163,6 +1163,11 @@
 }
 
 .landing-plate__actions button:hover { background: transparent; text-decoration-color: currentColor; }
+.landing-plate__actions .landing-plate__bookmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .landing-plate__prev { display: inline-flex; align-items: center; text-decoration: none !important; }
 .landing-plate__prev svg { transition: transform 0.16s ease; }
 .landing-plate__prev:hover svg { transform: translateX(-3px); }

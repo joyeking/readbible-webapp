@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Bookmark, ExternalLink, Grid2X2, Heart, Highlighter, RefreshCw } from 'lucide-react';
+import { Bookmark, ExternalLink, Grid2X2, Highlighter, RefreshCw } from 'lucide-react';
 import { getBookColor, getBookName } from '../data/catalog.js';
 
 function getSavedTime(item) {
@@ -85,8 +85,8 @@ function sortSavedItems(items, sortMode) {
 }
 
 export default function SavedPage({ savedCollections, onOpenLocation, onSync, syncing = false, signedIn = false }) {
-  const { bookmarkItems, highlightItems, lovedChapterItems = [] } = savedCollections;
-  const totalSaved = bookmarkItems.length + highlightItems.length + lovedChapterItems.length;
+  const { bookmarkItems, highlightItems } = savedCollections;
+  const totalSaved = bookmarkItems.length + highlightItems.length;
   const [activeTab, setActiveTab] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [sortMode, setSortMode] = useState('newest');
@@ -100,10 +100,6 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
   const visibleHighlights = useMemo(
     () => (visibleType === 'all' || visibleType === 'highlights' ? sortSavedItems(highlightItems, sortMode) : []),
     [highlightItems, sortMode, visibleType],
-  );
-  const visibleLovedChapters = useMemo(
-    () => (visibleType === 'all' || visibleType === 'loved' ? sortSavedItems(lovedChapterItems, sortMode) : []),
-    [lovedChapterItems, sortMode, visibleType],
   );
 
   function handleTabChange(nextTab) {
@@ -147,7 +143,7 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
                   <div className='saved-card-topline'>
                     <span className='saved-type-chip'>
                       <Icon size={12} aria-hidden='true' />
-                      {kind === 'highlights' ? 'Highlight' : kind === 'loved' ? 'Love' : 'Bookmark'}
+                      {kind === 'highlights' ? 'Highlight' : 'Bookmark'}
                     </span>
                     {kind === 'highlights' ? (
                       <span className='saved-highlight-color'>
@@ -222,7 +218,6 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
             ['all', 'All'],
             ['highlights', 'Highlights'],
             ['bookmarks', 'Bookmarks'],
-            ['loved', 'Love'],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -244,7 +239,6 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
               <option value='all'>All Types</option>
               <option value='highlights'>Highlights</option>
               <option value='bookmarks'>Bookmarks</option>
-              <option value='loved'>Loved Chapters</option>
             </select>
           </label>
           <label className='saved-filter-select'>
@@ -268,15 +262,14 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
         </div>
       </div>
 
-      {visibleType === 'all' || visibleType === 'highlights'
-        ? renderGroup('Highlights', 'Highlighted verses across your reading.', visibleHighlights, 'No highlights saved yet.', 'highlights', Highlighter)
-        : null}
-      {visibleType === 'all' || visibleType === 'bookmarks'
-        ? renderGroup('Bookmarks', 'Saved verses you marked for later.', visibleBookmarks, 'No bookmarks saved yet.', 'bookmarks', Bookmark)
-        : null}
-      {visibleType === 'all' || visibleType === 'loved'
-        ? renderGroup('Loved Chapters', 'Whole chapters you loved for later reading.', visibleLovedChapters, 'No loved chapters saved yet.', 'loved', Heart)
-        : null}
+      <div className={`saved-groups${visibleType === 'all' ? ' is-paired' : ''}`}>
+        {visibleType === 'all' || visibleType === 'highlights'
+          ? renderGroup('Highlights', 'Highlighted verses across your reading.', visibleHighlights, 'No highlights saved yet.', 'highlights', Highlighter)
+          : null}
+        {visibleType === 'all' || visibleType === 'bookmarks'
+          ? renderGroup('Bookmarks', 'Saved verses you marked for later.', visibleBookmarks, 'No bookmarks saved yet.', 'bookmarks', Bookmark)
+          : null}
+      </div>
     </div>
   );
 }

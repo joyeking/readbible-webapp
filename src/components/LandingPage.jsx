@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { appPaths } from '../routes/paths';
-import { VERSIONS, getBookByValue, parseReference } from '../data/catalog.js';
+import { VERSIONS, createLocationKey, getBookByValue, parseReference } from '../data/catalog.js';
 import { fetchDailyVerse, loadChapterResult } from '../data/scripture.js';
 import { loadStreak } from '../lib/streak.js';
 import readBibleLogo from '../assets/read_bible_icon_production.png';
@@ -110,6 +110,8 @@ const RHYTHM_ROWS = [
 
 export default function LandingPage({
   dailyVerse,
+  bookmarks,
+  onToggleBookmark,
   versionCount,
   downloadLinks,
   onStartReading,
@@ -137,6 +139,8 @@ export default function LandingPage({
           onReadVerse={onReadVerse}
           versionCount={versionCount}
           dailyVerse={dailyVerse}
+          bookmarks={bookmarks}
+          onToggleBookmark={onToggleBookmark}
           downloadLinks={downloadLinks}
           onDownload={onDownload}
         />
@@ -169,7 +173,7 @@ function verseTone(dateKey) {
   return ['rangitoto', 'excellence', 'leafbrown'][day % 3];
 }
 
-function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, downloadLinks, onDownload }) {
+function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, bookmarks, onToggleBookmark, downloadLinks, onDownload }) {
   const [streakCount] = useState(() => loadStreak().count);
   const todayKey = useMemo(() => localDateKey(new Date()), []);
   const [selectedDate, setSelectedDate] = useState('');
@@ -178,7 +182,7 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
   const [verseError, setVerseError] = useState('');
   const [verseNotice, setVerseNotice] = useState('');
   const [translation, setTranslation] = useState('niv');
-  const [translatedText, setTranslatedText] = useState('');
+  const [translatedVerse, setTranslatedVerse] = useState(null);
 
   useEffect(() => {
     if (!selectedDate) return undefined;
@@ -203,32 +207,32 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
     };
   }, [selectedDate]);
 
-  const verse = selectedDate ? datedVerse : dailyVerse;
+  const datedVerseForSelection = datedVerse?.dateKey === selectedDate ? datedVerse : null;
+  const verse = selectedDate ? datedVerseForSelection : dailyVerse;
   const verseDateKey = selectedDate || verse?.dateKey || todayKey;
+  const location = useMemo(() => parseReference(verse?.ref?.split(/[-–—]/)[0]), [verse?.ref]);
+  const translatedText = translatedVerse?.version === translation && translatedVerse.source === verse
+    ? translatedVerse.text
+    : '';
+  const displayedVersion = translatedText ? translation : 'niv';
+  const bookmarkLocation = location ? { ...location, version: displayedVersion } : null;
+  const isBookmarked = Boolean(bookmarkLocation && bookmarks[createLocationKey(bookmarkLocation)]);
   useEffect(() => {
-    if (!verse || translation === 'niv') {
-      setTranslatedText('');
-      return undefined;
-    }
-    const location = parseReference(verse.ref);
-    if (!location) {
-      setTranslatedText('');
-      return undefined;
-    }
+    if (!location || translation === 'niv') return undefined;
     let active = true;
     loadChapterResult({ ...location, version: translation })
       .then(result => {
         if (!active) return;
         const found = result.verses.find(item => item.verse === location.verse);
-        setTranslatedText(found?.content || '');
+        setTranslatedVerse({ source: verse, version: translation, text: found?.content || '' });
       })
       .catch(() => {
-        if (active) setTranslatedText('');
+        if (active) setTranslatedVerse(null);
       });
     return () => {
       active = false;
     };
-  }, [verse, translation]);
+  }, [location, verse, translation]);
 
 
   const tone = verseTone(verseDateKey);
@@ -245,7 +249,7 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
 
   function verseText() {
     if (!verse) return '';
-    return verse.ref + ' — ' + (translatedText || verse.text) + ' (' + translation.toUpperCase() + ')';
+    return verse.ref + ' — ' + (translatedText || verse.text) + ' (' + displayedVersion.toUpperCase() + ')';
   }
 
   async function handleCopy() {
@@ -273,9 +277,12 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
   }
 
   function handleReadChapter() {
-    if (!verse) return;
-    const location = parseReference(verse.ref);
     if (location) onReadVerse?.(location);
+  }
+  function handleBookmark() {
+    if (!bookmarkLocation || !verse) return;
+    onToggleBookmark(bookmarkLocation, translatedText || verse.text);
+    setVerseNotice(isBookmarked ? 'Bookmark removed.' : 'Verse bookmarked.');
   }
 
   return (
@@ -369,6 +376,17 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, do
               <CalendarDays size={15} aria-hidden='true' />
             </button>
             <button type='button' onClick={handleReadChapter} disabled={!verse || verseLoading}>Read whole chapter</button>
+            <button
+              type='button'
+              className={`landing-plate__bookmark${isBookmarked ? ' is-active' : ''}`}
+              onClick={handleBookmark}
+              disabled={!bookmarkLocation || verseLoading || Boolean(verseError)}
+              aria-label='Bookmark daily verse'
+              aria-pressed={isBookmarked}
+            >
+              <Bookmark size={15} fill={isBookmarked ? 'currentColor' : 'none'} aria-hidden='true' />
+              {isBookmarked ? 'Bookmarked' : 'Bookmark'}
+            </button>
             <button type='button' onClick={handleCopy} disabled={!verse || verseLoading}>Copy</button>
             <button type='button' onClick={handleShare} disabled={!verse || verseLoading}>Share</button>
             <span className='landing-plate__streak'>

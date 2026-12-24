@@ -147,6 +147,7 @@ export default function Reader({
     [activeTab.bookValue, activeTab.chapter, activeTab.verse, activeTab.version],
   );
   const [selectedVerses, setSelectedVerses] = useState([]);
+  const [hasNativeTextSelection, setHasNativeTextSelection] = useState(false);
   const selectedVerse = selectedVerses[0] || null;
   const [atChapterEnd, setAtChapterEnd] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -314,6 +315,7 @@ export default function Reader({
 
   useEffect(() => {
     setSelectedVerses([]);
+    setHasNativeTextSelection(false);
     setAtChapterEnd(false);
     setSearchText('');
     setNoteEditorOpen(false);
@@ -403,9 +405,10 @@ export default function Reader({
       if (!anchor || !end || !readerScrollRef.current?.contains(anchor) || !readerScrollRef.current.contains(end)) return;
       const first = Number(anchor.closest('[data-verse]')?.dataset.verse);
       const last = Number(end.closest('[data-verse]')?.dataset.verse);
-      if (first && last && first !== last) {
+      if (first && last) {
         const range = getSelectedVerseNumbers(verses, first, last);
         setSelectedVerses(previous => previous.join(',') === range.join(',') ? previous : range);
+        setHasNativeTextSelection(true);
         setNoteEditorOpen(false);
         setHighlightPaletteOpen(false);
       }
@@ -623,6 +626,7 @@ export default function Reader({
 
   function selectVerse(verse, options = {}) {
     setSelectedVerses(previous => toggleVerseSelection(previous, verse, options, verses));
+    setHasNativeTextSelection(false);
     setNoteEditorOpen(false);
     setHighlightPaletteOpen(false);
   }
@@ -631,10 +635,8 @@ export default function Reader({
     const targets = isMultiSelection ? selectionTargets.map(target => target.location) : [location];
     targets.forEach(target => onHighlight(target, color));
     if (color) (custom ? recordCustomHighlightColor : recordHighlightColor)(color);
-    if (!custom) {
-      onShowNotice(color ? `${isMultiSelection ? 'Selected verses' : 'Verse'} highlighted and saved.` : 'Highlight removed.');
-      setHighlightPaletteOpen(false);
-    }
+    onShowNotice(color ? `${isMultiSelection ? 'Selected verses' : 'Verse'} highlighted and saved.` : 'Highlight removed.');
+    clearVerseSelection();
   }
 
   function handleSelectionUnderline() {
@@ -707,10 +709,11 @@ export default function Reader({
     if (!isMultiSelection) {
       onToggleBookmark(location);
       onShowNotice(bookmarks[key] ? 'Bookmark removed.' : 'Verse bookmarked.');
-      return;
+    } else {
+      getBookmarkTargets(selectionTargets, bookmarks).forEach(target => onToggleBookmark(target.location));
+      onShowNotice(`${selectionTargets.length} verses ${allSelectedBookmarked ? 'removed from' : 'added to'} bookmarks.`);
     }
-    getBookmarkTargets(selectionTargets, bookmarks).forEach(target => onToggleBookmark(target.location));
-    onShowNotice(`${selectionTargets.length} verses ${allSelectedBookmarked ? 'removed from' : 'added to'} bookmarks.`);
+    clearVerseSelection();
   }
 
   function handleSaveCurrentNote() {
@@ -828,6 +831,7 @@ export default function Reader({
       selection.removeAllRanges();
     }
     setSelectedVerses([]);
+    setHasNativeTextSelection(false);
     setNoteEditorOpen(false);
     setHighlightPaletteOpen(false);
   }
@@ -1352,6 +1356,7 @@ export default function Reader({
                     selectionReference={selectionReference}
                     selectionBookmarked={isMultiSelection ? allSelectedBookmarked : undefined}
                     selectionUnderlined={isMultiSelection ? allSelectedUnderlined : undefined}
+                    prioritizeUnderline={hasNativeTextSelection}
                     onUnderlineSelection={isMultiSelection ? handleSelectionUnderline : undefined}
                     isBookmarked={isBookmarked}
                     highlight={highlight}
