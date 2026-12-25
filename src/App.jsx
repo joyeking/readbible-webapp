@@ -349,6 +349,13 @@ export default function App() {
   const signOutFromStore = useAuthStore(state => state.signOut);
   const sendPasswordReset = useAuthStore(state => state.sendPasswordReset);
   const updatePassword = useAuthStore(state => state.updatePassword);
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || routerLocation.pathname !== appPaths.auth) return;
+    const query = new URLSearchParams(routerLocation.search);
+    if (query.get('daily-verse-reminder') === '1' && !query.has('authorization_id') && !query.has('reset')) {
+      navigate(appPaths.home, { replace: true });
+    }
+  }, [authStatus, navigate, routerLocation.pathname, routerLocation.search]);
   const persistedState = useMemo(() => loadPersistedWebState(), []);
   const [themeMode, setThemeMode] = useState(persistedState?.themeMode || 'light');
   const [sidebarExpanded, setSidebarExpanded] = useState(persistedState?.sidebarExpanded ?? true);
@@ -2087,13 +2094,14 @@ export default function App() {
           onOpenPlans={() => handleSidebarAction('plans')}
           onDownload={handleDesktopDownload}
           onOpenPrayer={() => handleSidebarAction('prayerList')}
-          onOpenSignIn={() => {
+          onOpenSignIn={options => {
             setProfileMode('login');
             setActivePage('auth');
             setActiveSidebarPanel('');
-            navigate(appPaths.auth);
+            navigate(options?.dailyVerseReminder ? `${appPaths.auth}?daily-verse-reminder=1` : appPaths.auth);
           }}
           isSignedIn={Boolean(profileUser)}
+          authLoading={authStatus === 'loading'}
           accountName={getAccountDisplayName(profileUser)}
         />
       </div>
@@ -2483,8 +2491,6 @@ export default function App() {
               onSync={handleProfileSyncNow}
               syncing={memoryBusy}
               signedIn={Boolean(profileUser)}
-              notificationPermission={getNotificationPermission()}
-              onEnableNotifications={handleEnableNotifications}
               activeLocation={activeLocation}
               onOpenReader={() => openReaderAt(activeLocation)}
               onExportMemory={handleExportMemory}

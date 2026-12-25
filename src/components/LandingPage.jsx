@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import DailyVerseReminder, { dismissDailyVersePrompt, hasAnsweredDailyVersePrompt } from './DailyVerseReminder.jsx';
 import {
   ArrowRight,
   BookOpen,
@@ -121,6 +122,7 @@ export default function LandingPage({
   onOpenPrayer,
   onOpenSignIn,
   isSignedIn,
+  authLoading,
   accountName,
   recentLocations,
 }) {
@@ -143,6 +145,9 @@ export default function LandingPage({
           onToggleBookmark={onToggleBookmark}
           downloadLinks={downloadLinks}
           onDownload={onDownload}
+          isSignedIn={isSignedIn}
+          authLoading={authLoading}
+          onReminderSignIn={() => onOpenSignIn({ dailyVerseReminder: true })}
         />
         <LandingCurrentlyReading recentLocations={recentLocations} onReadVerse={onReadVerse} />
         <LandingFeatures />
@@ -173,7 +178,7 @@ function verseTone(dateKey) {
   return ['rangitoto', 'excellence', 'leafbrown'][day % 3];
 }
 
-function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, bookmarks, onToggleBookmark, downloadLinks, onDownload }) {
+function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, bookmarks, onToggleBookmark, downloadLinks, onDownload, isSignedIn, authLoading, onReminderSignIn }) {
   const [streakCount] = useState(() => loadStreak().count);
   const todayKey = useMemo(() => localDateKey(new Date()), []);
   const [selectedDate, setSelectedDate] = useState('');
@@ -181,6 +186,7 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, bo
   const [verseLoading, setVerseLoading] = useState(false);
   const [verseError, setVerseError] = useState('');
   const [verseNotice, setVerseNotice] = useState('');
+  const [showReminderPrompt, setShowReminderPrompt] = useState(() => !hasAnsweredDailyVersePrompt());
   const [translation, setTranslation] = useState('niv');
   const [translatedVerse, setTranslatedVerse] = useState(null);
 
@@ -283,6 +289,10 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, bo
     if (!bookmarkLocation || !verse) return;
     onToggleBookmark(bookmarkLocation, translatedText || verse.text);
     setVerseNotice(isBookmarked ? 'Bookmark removed.' : 'Verse bookmarked.');
+  }
+  function closeReminderPrompt() {
+    dismissDailyVersePrompt();
+    setShowReminderPrompt(false);
   }
 
   return (
@@ -393,6 +403,24 @@ function LandingHero({ onStartReading, onReadVerse, versionCount, dailyVerse, bo
               {streakCount > 0 ? streakCount + (streakCount === 1 ? ' day streak' : ' days streak') : 'Start a streak'}
             </span>
           </div>
+            {showReminderPrompt && !authLoading ? (
+              <section className='landing-plate__reminder' aria-labelledby='landing-verse-reminder-title'>
+                <h2 id='landing-verse-reminder-title'>Get the Daily Verse at 7:00 a.m.</h2>
+                <p>Receive one notification each morning, even when ReadBible is closed.</p>
+                <div className='landing-plate__reminder-actions'>
+                  <DailyVerseReminder
+                    signedIn={isSignedIn}
+                    onSignIn={onReminderSignIn}
+                    buttonClassName='landing-plate__reminder-enable'
+                    onEnabled={() => {
+                      closeReminderPrompt();
+                      setVerseNotice('Daily Verse reminders are on for this device.');
+                    }}
+                  />
+                  <button type='button' className='landing-plate__reminder-dismiss' onClick={closeReminderPrompt}>Not now</button>
+                </div>
+              </section>
+            ) : null}
             <p className='landing-plate__notice' role='status'>{verseNotice}</p>
           </div>
         </figure>

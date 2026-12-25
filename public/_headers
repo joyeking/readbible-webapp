@@ -1,5 +1,7 @@
 /favicon.png
   Cache-Control: public, max-age=86400
+/daily-verse-sw.js
+  Cache-Control: no-cache
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

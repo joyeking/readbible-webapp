@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Bell, BookOpen, Database, Download, HardDrive, Palette, RefreshCw, Upload } from 'lucide-react';
 import { sortVersionsForMenu, isVersionAvailable, getBookName } from '../data/catalog.js';
+import DailyVerseReminder from './DailyVerseReminder.jsx';
 
 function SettingRow({ label, description, children, className = '' }) {
   return (
@@ -51,8 +52,6 @@ export default function SettingsPage({
   onSync,
   syncing = false,
   signedIn = false,
-  notificationPermission = 'default',
-  onEnableNotifications,
   activeLocation,
   onOpenReader,
   onExportMemory,
@@ -62,14 +61,6 @@ export default function SettingsPage({
   onDesktopDownload,
 }) {
   const importInputRef = useRef(null);
-  const notificationLabel =
-    notificationPermission === 'granted'
-      ? 'Enabled'
-      : notificationPermission === 'denied'
-        ? 'Blocked in browser'
-        : notificationPermission === 'unsupported'
-          ? 'Not supported here'
-          : 'Not enabled';
 
   return (
     <section className='settings-page'>
@@ -145,22 +136,9 @@ export default function SettingsPage({
           </SettingRow>
         </SettingsSection>
 
-        <SettingsSection icon={Bell} title='Notifications' description='Native reminder support can be wired after browser permission handling.'>
-          <SettingRow label='Daily verse reminder' description={`Browser permission: ${notificationLabel}`}>
-            <button
-              type='button'
-              className='settings-static-pill settings-action-pill'
-              onClick={onEnableNotifications}
-              disabled={notificationPermission === 'granted' || notificationPermission === 'unsupported'}
-            >
-              {notificationPermission === 'granted'
-                ? 'Enabled'
-                : notificationPermission === 'denied'
-                  ? 'Blocked — check browser settings'
-                  : notificationPermission === 'unsupported'
-                    ? 'Not supported'
-                    : 'Enable reminders'}
-            </button>
+        <SettingsSection icon={Bell} title='Notifications' description='Choose which reminders to receive on this device.'>
+          <SettingRow label='Daily Verse reminder' description='A notification at 7:00 a.m. local time, even when ReadBible is closed.'>
+            <DailyVerseReminder key={profileUser?.user?.id} signedIn={signedIn} />
           </SettingRow>
         </SettingsSection>
 

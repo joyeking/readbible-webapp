@@ -1177,6 +1177,42 @@
 .landing-plate__today:disabled { opacity: 0.45; cursor: default; }
 .landing-plate__notice { min-height: 15px; margin-top: 8px; font-size: 10px; color: var(--plate-muted); }
 
+.landing-plate__reminder {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--plate-line);
+  background: color-mix(in srgb, var(--plate-fg) 6%, transparent);
+  color: var(--plate-fg);
+  font-size: 13px;
+}
+.landing-plate__reminder h2,
+.landing-plate__reminder p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.landing-plate__reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.landing-plate__reminder-actions button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--plate-line);
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+}
+.landing-plate__reminder-actions .landing-plate__reminder-enable {
+  font-weight: 700;
+  border-color: currentColor;
+}
+.landing-plate__reminder-actions [role='status']:empty { display: none; }
+
 @media (max-width: 900px) {
   .landing-hero {
     grid-template-columns: minmax(0, 1fr);
