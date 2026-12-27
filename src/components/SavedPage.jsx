@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { Bookmark, ExternalLink, Grid2X2, Highlighter, RefreshCw } from 'lucide-react';
 import { getBookColor, getBookName } from '../data/catalog.js';
 
@@ -84,6 +84,18 @@ function sortSavedItems(items, sortMode) {
   return nextItems.sort((a, b) => getSavedTime(b) - getSavedTime(a));
 }
 
+const PHONE_LAYOUT = '(max-width: 720px)';
+
+function subscribeToPhoneLayout(onChange) {
+  const query = window.matchMedia(PHONE_LAYOUT);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function getPhoneLayout() {
+  return window.matchMedia(PHONE_LAYOUT).matches;
+}
+
 export default function SavedPage({ savedCollections, onOpenLocation, onSync, syncStatus, syncing = false, signedIn = false }) {
   const { bookmarkItems, highlightItems } = savedCollections;
   const totalSaved = bookmarkItems.length + highlightItems.length;
@@ -91,15 +103,17 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
   const [typeFilter, setTypeFilter] = useState('all');
   const [sortMode, setSortMode] = useState('newest');
   const [denseView, setDenseView] = useState(true);
+  const isPhone = useSyncExternalStore(subscribeToPhoneLayout, getPhoneLayout, () => false);
 
-  const visibleType = activeTab === 'all' ? typeFilter : activeTab;
+  const visibleType = isPhone ? 'all' : activeTab === 'all' ? typeFilter : activeTab;
+  const visibleSort = isPhone ? 'newest' : sortMode;
   const visibleBookmarks = useMemo(
-    () => (visibleType === 'all' || visibleType === 'bookmarks' ? sortSavedItems(bookmarkItems, sortMode) : []),
-    [bookmarkItems, sortMode, visibleType],
+    () => (visibleType === 'all' || visibleType === 'bookmarks' ? sortSavedItems(bookmarkItems, visibleSort) : []),
+    [bookmarkItems, visibleSort, visibleType],
   );
   const visibleHighlights = useMemo(
-    () => (visibleType === 'all' || visibleType === 'highlights' ? sortSavedItems(highlightItems, sortMode) : []),
-    [highlightItems, sortMode, visibleType],
+    () => (visibleType === 'all' || visibleType === 'highlights' ? sortSavedItems(highlightItems, visibleSort) : []),
+    [highlightItems, visibleSort, visibleType],
   );
 
   function handleTabChange(nextTab) {
@@ -208,60 +222,63 @@ export default function SavedPage({ savedCollections, onOpenLocation, onSync, sy
           <div className='saved-hero-stat'>
             <strong>{totalSaved}</strong>
             <span>saved items</span>
+            {isPhone && <span className='saved-phone-order'>Newest first</span>}
           </div>
         </div>
       </header>
 
       <div role='status' hidden={!signedIn || !syncStatus}>{signedIn ? syncStatus : ''}</div>
-      <div className='saved-filter-bar' aria-label='Saved item filters'>
-        <div className='saved-tabs' role='tablist' aria-label='Saved item type'>
-          {[
-            ['all', 'All'],
-            ['highlights', 'Highlights'],
-            ['bookmarks', 'Bookmarks'],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              type='button'
-              className={`saved-tab ${activeTab === id ? 'is-active' : ''}`}
-              onClick={() => handleTabChange(id)}
-              role='tab'
-              aria-selected={activeTab === id}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      {!isPhone && (
+        <div className='saved-filter-bar' aria-label='Saved item filters'>
+          <div className='saved-tabs' role='tablist' aria-label='Saved item type'>
+            {[
+              ['all', 'All'],
+              ['highlights', 'Highlights'],
+              ['bookmarks', 'Bookmarks'],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type='button'
+                className={`saved-tab ${activeTab === id ? 'is-active' : ''}`}
+                onClick={() => handleTabChange(id)}
+                role='tab'
+                aria-selected={activeTab === id}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-        <div className='saved-filter-controls'>
-          <label className='saved-filter-select'>
-            <span>Type</span>
-            <select value={typeFilter} onChange={event => setTypeFilter(event.target.value)} disabled={activeTab !== 'all'}>
-              <option value='all'>All Types</option>
-              <option value='highlights'>Highlights</option>
-              <option value='bookmarks'>Bookmarks</option>
-            </select>
-          </label>
-          <label className='saved-filter-select'>
-            <span>Sort</span>
-            <select value={sortMode} onChange={event => setSortMode(event.target.value)}>
-              <option value='newest'>Newest First</option>
-              <option value='oldest'>Oldest First</option>
-              <option value='reference'>Reference</option>
-            </select>
-          </label>
-          <button
-            type='button'
-            className={`saved-view-btn ${denseView ? 'is-active' : ''}`}
-            onClick={() => setDenseView(value => !value)}
-            aria-pressed={denseView}
-            aria-label='Toggle compact card view'
-            title='Toggle compact card view'
-          >
-            <Grid2X2 size={14} aria-hidden='true' />
-          </button>
+          <div className='saved-filter-controls'>
+            <label className='saved-filter-select'>
+              <span>Type</span>
+              <select value={typeFilter} onChange={event => setTypeFilter(event.target.value)} disabled={activeTab !== 'all'}>
+                <option value='all'>All Types</option>
+                <option value='highlights'>Highlights</option>
+                <option value='bookmarks'>Bookmarks</option>
+              </select>
+            </label>
+            <label className='saved-filter-select'>
+              <span>Sort</span>
+              <select value={sortMode} onChange={event => setSortMode(event.target.value)}>
+                <option value='newest'>Newest First</option>
+                <option value='oldest'>Oldest First</option>
+                <option value='reference'>Reference</option>
+              </select>
+            </label>
+            <button
+              type='button'
+              className={`saved-view-btn ${denseView ? 'is-active' : ''}`}
+              onClick={() => setDenseView(value => !value)}
+              aria-pressed={denseView}
+              aria-label='Toggle compact card view'
+              title='Toggle compact card view'
+            >
+              <Grid2X2 size={14} aria-hidden='true' />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className={`saved-groups${visibleType === 'all' ? ' is-paired' : ''}`}>
         {visibleType === 'all' || visibleType === 'highlights'
