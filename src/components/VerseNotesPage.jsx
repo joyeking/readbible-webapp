@@ -1,68 +1,85 @@
-import React from 'react';
-import { ExternalLink, StickyNote } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ExternalLink, Pencil, StickyNote } from 'lucide-react';
 
-export default function VerseNotesPage({ noteItems, onOpenLocation }) {
+function VerseNoteCard({ item, onOpenLocation, onSaveNote }) {
+  const [draft, setDraft] = useState(null);
+  const editButton = useRef(null);
+  const editing = draft !== null;
+  const text = draft?.trim();
+
+  function closeEditor() {
+    setDraft(null);
+    requestAnimationFrame(() => editButton.current?.focus());
+  }
+
+  function saveNote(event) {
+    event.preventDefault();
+    if (!text) return;
+    if (text !== item.text) onSaveNote(item, text);
+    closeEditor();
+  }
+
   return (
-    <div className='saved-page verse-notes-page'>
-      <header className='saved-page-hero'>
-        <div className='saved-page-hero-copy'>
-          <span className='saved-heading-icon is-large' aria-hidden='true'>
-            <StickyNote size={20} />
-          </span>
-          <div>
-            <div className='page-eyebrow'>Reader Notes</div>
-            <h1>Notes</h1>
-            <p>Notes saved directly from selected verses in the reader.</p>
+    <article className='verse-note-card'>
+      <h2>{item.label}</h2>
+      {editing ? (
+        <form className='verse-note-editor' onSubmit={saveNote}>
+          <textarea
+            aria-label={`Note for ${item.label}`}
+            rows={4}
+            value={draft}
+            onChange={event => setDraft(event.target.value)}
+            autoFocus
+          />
+          <div className='verse-note-actions'>
+            <button type='button' onClick={closeEditor}>Cancel</button>
+            <button type='submit' disabled={!text}>Save changes</button>
           </div>
-        </div>
-        <div className='saved-hero-stat'>
-          <strong>{noteItems.length}</strong>
-          <span>notes</span>
-        </div>
-      </header>
+        </form>
+      ) : (
+        <>
+          <div className='verse-note-text'>{item.text}</div>
+          <div className='verse-note-actions'>
+            <button
+              ref={editButton}
+              type='button'
+              aria-label={`Edit note for ${item.label}`}
+              onClick={() => setDraft(item.text)}
+            >
+              <Pencil size={14} aria-hidden='true' />
+              Edit
+            </button>
+            <button type='button' onClick={() => onOpenLocation(item, { newTab: true })}>
+              <ExternalLink size={14} aria-hidden='true' />
+              Open reader
+            </button>
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
 
-      <section className='saved-group'>
-        <div className='saved-header'>
-          <div className='saved-heading-main'>
-            <span className='saved-heading-icon' aria-hidden='true'>
-              <StickyNote size={18} />
-            </span>
-            <div>
-              <h2>Saved Notes</h2>
-              <p>Open any note back in context.</p>
-            </div>
-          </div>
-          <span className='saved-count-pill'>{noteItems.length}</span>
+export default function VerseNotesPage({ noteItems, onOpenLocation, onSaveNote }) {
+  return (
+    <div className='verse-notes-page'>
+      <header className='verse-notes-heading'>
+        <h1>Notes</h1>
+        <span>{noteItems.length} {noteItems.length === 1 ? 'note' : 'notes'}</span>
+      </header>
+      {noteItems.length > 0 ? (
+        <div className='verse-notes-list'>
+          {noteItems.map(item => (
+            <VerseNoteCard key={item.key} item={item} onOpenLocation={onOpenLocation} onSaveNote={onSaveNote} />
+          ))}
         </div>
-        <div className='saved-grid'>
-          {noteItems.length ? (
-            noteItems.map(item => (
-              <article key={item.key} className='saved-card verse-note-card'>
-                <div className='saved-card-topline'>
-                  <span className='saved-type-chip'>
-                    <StickyNote size={14} aria-hidden='true' />
-                    Note
-                  </span>
-                </div>
-                <div className='saved-card-title'>{item.label}</div>
-                <div className='saved-card-subtitle'>{item.text}</div>
-                <div className='saved-card-actions'>
-                  <button type='button' className='saved-open-btn' onClick={() => onOpenLocation(item, { newTab: true })}>
-                    <ExternalLink size={14} aria-hidden='true' />
-                    Open reader
-                  </button>
-                </div>
-              </article>
-            ))
-          ) : (
-            <div className='saved-empty'>
-              <StickyNote size={22} aria-hidden='true' />
-              <strong>No notes saved yet.</strong>
-              <span>Select a verse in the reader and use Note to save one here.</span>
-            </div>
-          )}
+      ) : (
+        <div className='saved-empty'>
+          <StickyNote size={22} aria-hidden='true' />
+          <strong>No notes saved yet.</strong>
+          <span>Select a verse in the reader and use Note to save one here.</span>
         </div>
-      </section>
+      )}
     </div>
   );
 }

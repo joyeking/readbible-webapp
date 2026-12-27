@@ -2363,7 +2363,7 @@ export default function App() {
               signedIn={Boolean(profileUser)}
             />
           ) : activePage === 'notes' ? (
-            <VerseNotesPage noteItems={savedCollections.noteItems} onOpenLocation={openReaderAt} />
+            <VerseNotesPage noteItems={savedCollections.noteItems} onOpenLocation={openReaderAt} onSaveNote={handleSaveNote} />
           ) : activePage === 'blueprint' ? (
             <BlueprintPage
               onOpenLocation={location => openReaderAt(location)}

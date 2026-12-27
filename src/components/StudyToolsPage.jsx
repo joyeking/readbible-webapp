@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookMarked, BookOpen, Brush, Heart, Shapes } from 'lucide-react';
+import { BookMarked, BookOpen, Brush, ChevronRight, Heart, Shapes } from 'lucide-react';
 import { LIBRARY_CATALOG } from '../data/libraryCatalog.js';
 
 const TOOL_CARDS = [
@@ -13,11 +13,10 @@ const TOOL_CARDS = [
 export default function StudyToolsPage({ onOpenLibrary, onOpenBlueprint }) {
   return (
     <section className='study-tools-page'>
-      <header className='page-header-row'>
+      <header className='page-header-row workspace-heading'>
         <div>
-          <div className='page-eyebrow'>Study tools</div>
           <h1>Study Tools</h1>
-          <p>Open study editions, devotional resources, illustrated material, and Bible Blueprint from one place.</p>
+          <p>Explore study editions, devotionals, illustrations, and Bible Blueprint.</p>
         </div>
       </header>
 
@@ -38,6 +37,7 @@ export default function StudyToolsPage({ onOpenLibrary, onOpenBlueprint }) {
                 <strong>{item.title}</strong>
                 <span>{item.description}</span>
               </span>
+              <ChevronRight className='study-tool-arrow' size={17} aria-hidden='true' />
             </button>
           );
         })}

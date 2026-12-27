@@ -200,12 +200,11 @@ export default function PlansPage({
     <div className='rb-dashboard rb-dashboard-plans plans-page'>
       <div className='rb-dashboard-center plans-page-center'>
         <section className='home-section home-section-plans plans-shell'>
-          <header className='plans-header'>
+          <header className='plans-header workspace-heading'>
             <div className='plans-header-copy'>
-              <span className='home-section-eyebrow'>Bible plans</span>
-              <h2 className='home-section-title'>Reading Plans</h2>
+              <h1 className='home-section-title'>Reading Plans</h1>
               <p className='home-section-subtitle'>
-                Schedule a Bible book across days, track your daily reading, set reminders, and attach notes.
+                Make a daily reading schedule and track your progress.
               </p>
             </div>
             <button type='button' className='home-plan-create-btn plans-create-btn' onClick={() => {
@@ -300,10 +299,7 @@ export default function PlansPage({
           {notificationPermission !== 'granted' ? (
             <div className='plans-notice plans-notice-permission'>
               <BellOff className='ui-icon' aria-hidden='true' />
-              <span>
-                System notifications are not enabled. Enable them to receive OS-level reading reminders even while this
-                page is in the background.
-              </span>
+              <span>Reading notifications are off.</span>
               {notificationPermission === 'default' ? (
                 <button type='button' className='plans-notice-btn' onClick={onEnableNotifications}>
                   Enable notifications

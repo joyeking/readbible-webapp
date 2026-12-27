@@ -1,0 +1,131 @@
+.verse-notes-page {
+  width: min(100%, 46rem);
+  margin-inline: auto;
+}
+
+.verse-notes-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 0 14px;
+  padding: 6px 0 12px;
+  border-bottom: 1px solid var(--chrome-line);
+}
+
+.verse-notes-heading h1 {
+  margin: 0;
+  color: var(--chrome-strong);
+  font: 600 clamp(1.75rem, 5vw, 2.25rem)/1.1 var(--font-reader, Georgia, serif);
+  letter-spacing: -0.025em;
+}
+
+.verse-notes-heading span {
+  color: var(--chrome-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.verse-notes-list,
+.verse-note-card,
+.verse-note-editor {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.verse-note-card {
+  padding: clamp(12px, 3.5vw, 18px);
+  border: 1px solid var(--chrome-line);
+  border-radius: 14px;
+  background: var(--chrome-card);
+}
+
+.verse-note-card h2 {
+  margin: 0;
+  color: var(--chrome-strong);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.verse-note-text {
+  color: var(--chrome-text);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.app-root.page-notes .verse-note-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 10px;
+  background: var(--chrome-card-strong);
+  color: var(--chrome-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.verse-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--chrome-line);
+}
+
+.verse-note-editor .verse-note-actions {
+  justify-content: flex-end;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.app-root.page-notes .verse-note-card .verse-note-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--chrome-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--chrome-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.app-root.page-notes .verse-note-card .verse-note-actions button:hover:not(:disabled) {
+  background: var(--chrome-card-strong);
+}
+
+.app-root.page-notes .verse-note-card .verse-note-actions button[type='submit'] {
+  border-color: transparent;
+  background: var(--chrome-accent);
+  color: var(--button-primary-text);
+}
+
+.app-root.page-notes .verse-note-card .verse-note-actions button[type='submit']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--chrome-accent) 88%, var(--chrome-text));
+}
+
+.verse-note-editor button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .app-root.page-notes .app-main {
+    padding: calc(8px + env(safe-area-inset-top)) var(--phone-page-pad, 16px)
+      calc(28px + env(safe-area-inset-bottom)) !important;
+  }
+}

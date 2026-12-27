@@ -7,7 +7,6 @@ export const BLUEPRINT_SECTIONS = [
     bookValue: 'Gen',
     chapter: 1,
     verse: 1,
-    color: '#d9a741',
   },
   {
     id: 'covenant',
@@ -17,7 +16,6 @@ export const BLUEPRINT_SECTIONS = [
     bookValue: 'Exo',
     chapter: 19,
     verse: 5,
-    color: '#a54201',
   },
   {
     id: 'wisdom',
@@ -27,7 +25,6 @@ export const BLUEPRINT_SECTIONS = [
     bookValue: 'Ps',
     chapter: 23,
     verse: 1,
-    color: '#063921',
   },
   {
     id: 'gospel',
@@ -37,7 +34,6 @@ export const BLUEPRINT_SECTIONS = [
     bookValue: 'Joh',
     chapter: 1,
     verse: 14,
-    color: '#6398a9',
   },
   {
     id: 'church',
@@ -47,6 +43,5 @@ export const BLUEPRINT_SECTIONS = [
     bookValue: 'Act',
     chapter: 2,
     verse: 42,
-    color: '#b0a6df',
   },
 ];

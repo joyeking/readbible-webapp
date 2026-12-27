@@ -1,4 +1,4 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -1143,11 +1143,6 @@ select optgroup {
   color: var(--chrome-muted);
 }
 
-.verse-note-card .saved-card-subtitle {
-  white-space: pre-wrap;
-  line-height: 1.55;
-}
-
 .saved-page {
   display: flex;
   flex-direction: column;
@@ -1349,10 +1344,6 @@ select optgroup {
 
 .blueprint-card {
   overflow: hidden;
-}
-
-.blueprint-card__accent {
-  height: 8px;
 }
 
 .blueprint-card__body {

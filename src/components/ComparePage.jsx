@@ -153,17 +153,15 @@ export default function ComparePage({
 
   return (
     <section className='compare-page'>
-      <button type='button' className='page-back-link' onClick={onBack}>
-        <ArrowLeft size={16} aria-hidden='true' />
-        Back
-      </button>
-
-      <header className='page-hero'>
-        <h1>Compare Translations</h1>
-        <p>
-          Read a verse or chapter side by side in the translations stored on this device, and switch to
-          the original Hebrew/Greek interlinear to compare them word by word with the source text.
-        </p>
+      <header className='page-hero workspace-heading'>
+        <div>
+          <h1>Compare Translations</h1>
+          <p>Read translations side by side or explore the original Hebrew and Greek.</p>
+        </div>
+        <button type='button' className='page-back-link' onClick={onBack}>
+          <ArrowLeft size={16} aria-hidden='true' />
+          Reader
+        </button>
       </header>
 
       <div className='compare-fields'>

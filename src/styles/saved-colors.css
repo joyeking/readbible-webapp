@@ -48,6 +48,10 @@
   text-overflow: ellipsis;
 }
 
+.saved-view-label {
+  display: none;
+}
+
 .saved-hero-actions {
   display: flex;
   align-items: center;
@@ -96,159 +100,432 @@
 }
 
 @media (max-width: 720px) {
-  /* The shared app shell already reserves the space for the fixed navigation. */
+  /* The shared shell leaves the top space to the masthead inside app-main. */
   .app-root.page-saved .app-main {
-    padding-top: 8px !important;
-    padding-inline: 14px !important;
+    padding-top: calc(8px + env(safe-area-inset-top)) !important;
+    padding-inline: var(--phone-page-pad, 16px) !important;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
   }
 
-  .app-root.page-saved .saved-page :is(header.saved-page-hero, section.saved-group, div.saved-header) {
+  .app-root.page-saved .saved-page {
+    --saved-phone-muted: color-mix(in srgb, var(--chrome-text) 70%, var(--chrome-bg) 30%);
+    --saved-phone-active: color-mix(in srgb, var(--chrome-accent) 70%, var(--chrome-text));
+    gap: 14px !important;
+  }
+
+  .app-root.page-saved .saved-page header.saved-page-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 0;
+    padding: 8px 0 2px !important;
     border: 0 !important;
+    border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
   }
 
-  .saved-page {
-    gap: 12px;
-  }
-
-  .saved-page .saved-page-hero {
-    display: grid;
-    gap: 6px;
-    padding: 8px 0 0 !important;
-  }
-
-  .saved-page .saved-page-hero h1 {
-    margin: 2px 0 0;
-    font-family: Georgia, serif;
-    font-size: clamp(1.25rem, 5.75vw, 1.55rem);
-    font-weight: 600;
-    line-height: 1.15;
-  }
-
-  .saved-page :is(.saved-page-hero-copy .saved-heading-icon, .saved-page-hero-copy p, .saved-header p, .saved-type-chip) {
+  .app-root.page-saved .saved-page .saved-page-hero .saved-heading-icon,
+  .app-root.page-saved .saved-page .saved-page-hero .page-eyebrow,
+  .app-root.page-saved .saved-page .saved-page-hero p {
     display: none;
   }
 
-  .saved-page .saved-hero-actions {
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px;
-    border-bottom: 1px solid var(--chrome-line);
+  .app-root.page-saved .saved-page .saved-page-hero h1 {
+    margin: 0;
+    font-family: var(--font-reader, Georgia, "Times New Roman", serif);
+    color: var(--chrome-strong);
+    font-size: clamp(1.3rem, 6.4vw, 1.85rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.024em;
   }
 
-  .saved-page .saved-hero-stat {
-    order: -1;
+  .app-root.page-saved .saved-page .saved-hero-actions {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    width: auto;
+  }
+
+  .app-root.page-saved .saved-page .saved-hero-stat {
     flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-start;
+    align-items: baseline;
     gap: 4px;
     width: auto;
     min-width: 0;
     min-height: 0;
-    padding: 8px 0;
+    padding: 0;
     border: 0;
+    border-radius: 0;
     background: none;
   }
 
-  .saved-page .saved-hero-stat strong {
-    margin-inline-end: 2px;
-    font-size: 0.95rem;
+  .app-root.page-saved .saved-page .saved-hero-stat {
+    color: var(--saved-phone-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
-  .saved-page .saved-hero-stat span {
-    font-weight: 650;
+  .app-root.page-saved .saved-page .saved-hero-stat strong,
+  .app-root.page-saved .saved-page .saved-hero-stat span {
+    color: inherit;
+    font-size: 0.72rem;
+    line-height: 1.25;
     letter-spacing: normal;
     text-transform: none;
   }
 
-  .saved-page .saved-phone-order {
-    margin-inline-start: 3px;
-    border-inline-start: 1px solid var(--chrome-line);
-    padding-inline-start: 7px;
+  .app-root.page-saved .saved-page .saved-hero-stat strong {
+    color: var(--chrome-strong);
   }
 
-  .app-root.page-saved .saved-page :is(.saved-sync-btn, .saved-card .saved-open-btn) {
+  .app-root.page-saved .saved-page .saved-sync-btn {
     width: auto !important;
     min-height: 44px !important;
-    padding-inline: 4px;
+    padding: 0 10px;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 999px !important;
+    background: var(--chrome-card) !important;
+    color: var(--chrome-text) !important;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .app-root.page-saved .saved-page .saved-sync-btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--chrome-accent) 55%, var(--chrome-line)) !important;
+    background: color-mix(in srgb, var(--chrome-accent) 10%, var(--chrome-card)) !important;
+    color: var(--chrome-strong) !important;
+    text-decoration: none;
+  }
+
+  .app-root.page-saved .saved-page div.saved-filter-bar {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--chrome-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-filter-select {
+    display: none !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-tabs {
+    display: grid;
+    grid-template-columns: 44px repeat(2, minmax(0, 1fr));
+    gap: 2px !important;
+    overflow: visible;
+  }
+
+  .app-root.page-saved .saved-page .saved-tab {
+    position: relative;
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 2px;
     border: 0 !important;
     border-radius: 4px !important;
     background: transparent !important;
-    color: var(--chrome-text) !important;
+    color: var(--saved-phone-muted) !important;
+    font-size: clamp(0.72rem, 3.2vw, 0.78rem);
+    white-space: nowrap;
     box-shadow: none !important;
   }
 
-  .app-root.page-saved .saved-page :is(.saved-sync-btn, .saved-card .saved-open-btn):hover:not(:disabled) {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .app-root.page-saved .saved-page .saved-tab.is-active {
+    color: var(--saved-phone-active) !important;
   }
 
-  .saved-page .saved-groups {
-    gap: 16px;
+  .app-root.page-saved .saved-page .saved-tab.is-active::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px 0;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
   }
 
-  .saved-page .saved-group {
-    gap: 6px;
-    padding: 0 !important;
-  }
-
-  .saved-page .saved-header {
+  .app-root.page-saved .saved-page .saved-filter-controls {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
-    padding: 4px 0;
-  }
-
-  .saved-page .saved-heading-main {
-    align-items: center;
-    column-gap: 8px;
-  }
-
-  .saved-page .saved-header h2 {
-    margin: 0;
-    color: var(--chrome-text);
-  }
-
-  .saved-page .saved-header .saved-count-pill {
+    justify-content: flex-end !important;
+    gap: 0 !important;
+    width: auto !important;
     min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--chrome-muted);
+    padding: 0 0 0 8px;
+    margin: 0;
   }
 
-  .saved-page .saved-grid {
+  .app-root.page-saved .saved-page .saved-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto !important;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    color: var(--saved-phone-muted) !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-view-btn.is-active {
+    color: var(--saved-phone-active) !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-view-grid {
+    display: none;
+  }
+
+  .app-root.page-saved .saved-page .saved-view-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--chrome-line);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .app-root.page-saved .saved-page .saved-tab:focus-visible,
+  .app-root.page-saved .saved-page .saved-view-btn:focus-visible,
+  .app-root.page-saved .saved-page .saved-sync-btn:focus-visible,
+  .app-root.page-saved .saved-page .saved-open-btn:focus-visible {
+    outline: 2px solid var(--chrome-accent);
+    outline-offset: 2px;
+  }
+
+  /* Sections: quiet headers, one column of cards. */
+  .app-root.page-saved .saved-page section.saved-group {
+    gap: 10px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-groups {
+    gap: 22px;
+  }
+
+  .app-root.page-saved .saved-page div.saved-header {
+    align-items: center !important;
+    gap: 10px;
+    padding: 2px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-heading-main {
+    align-items: center;
+    gap: 9px;
+  }
+
+  .app-root.page-saved .saved-page .saved-heading-icon {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    border-radius: 10px;
+  }
+
+  .app-root.page-saved .saved-page .saved-header h2 {
+    margin: 0 0 1px;
+    color: var(--chrome-text);
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .app-root.page-saved .saved-page .saved-header p {
+    margin: 0;
+    color: var(--saved-phone-muted);
+    font-size: 0.74rem;
+    line-height: 1.35;
+  }
+
+  .app-root.page-saved .saved-page .saved-count-pill {
+    min-width: 30px;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--chrome-line);
+    background: var(--chrome-card);
+    color: var(--saved-phone-muted);
+    font-size: 0.7rem;
+    letter-spacing: 0;
+  }
+
+  .app-root.page-saved .saved-page .saved-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: 10px;
   }
 
+  /* Keep the full highlight or book color from the shared card styles. */
   .app-root.page-saved .saved-page .saved-card {
-    --saved-contrast: var(--chrome-text) !important;
+    width: 100%;
     max-width: none;
     min-height: 0;
     gap: 6px;
-    padding: 12px 12px 2px !important;
-    border: 1px solid var(--chrome-line) !important;
-    border-inline-start: 3px solid var(--saved-accent) !important;
-    border-radius: 8px !important;
-    background: var(--chrome-card) !important;
+    padding: 12px 12px 10px !important;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 18px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  @supports (color: contrast-color(red)) {
+    .app-root.page-saved .saved-page .saved-card {
+      color: contrast-color(var(--saved-accent)) !important;
+    }
+  }
+
+  .app-root.page-saved .saved-page .saved-card:hover {
+    transform: none;
+    border-color: color-mix(in srgb, currentColor 35%, transparent) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 22px rgba(0, 0, 0, 0.08) !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-card-topline {
+    min-height: 24px;
+    gap: 8px;
+  }
+
+  .app-root.page-saved .saved-page .saved-type-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 22px;
+    padding: 2px 8px;
+    border: 1px solid var(--chrome-line);
+    background: var(--chrome-card-strong);
     color: var(--chrome-text) !important;
+    font-size: 0.6rem;
+    font-weight: 850;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+
+  .app-root.page-saved .saved-page .saved-type-chip svg {
+    color: var(--saved-phone-muted);
+  }
+
+  .app-root.page-saved .saved-page .saved-book-color,
+  .app-root.page-saved .saved-page .saved-highlight-color {
+    display: none;
+  }
+
+  .app-root.page-saved .saved-page .saved-card-title {
+    color: inherit !important;
+    font-size: 0.98rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .app-root.page-saved .saved-page .saved-card-subtitle {
+    min-height: 0;
+    margin: 0;
+    color: inherit !important;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    -webkit-line-clamp: 2;
+  }
+
+  .app-root.page-saved .saved-page .saved-card-actions {
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .app-root.page-saved .saved-page .saved-card-date {
+    color: inherit !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .app-root.page-saved .saved-page .saved-open-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto !important;
+    min-height: 44px !important;
+    margin-inline-start: auto;
+    padding: 0 14px;
+    border: 1px solid var(--chrome-line) !important;
+    border-radius: 999px !important;
+    background: var(--chrome-card-strong) !important;
+    color: var(--chrome-text) !important;
+    font-size: 0.78rem;
+    font-weight: 800;
     box-shadow: none !important;
   }
 
-  .app-root.page-saved .saved-page .saved-card :is(.saved-card-subtitle, .saved-card-date, .saved-highlight-color, .saved-book-color) {
-    color: var(--chrome-muted) !important;
+  .app-root.page-saved .saved-page .saved-open-btn:hover {
+    border-color: color-mix(in srgb, var(--chrome-accent) 55%, var(--chrome-line)) !important;
+    background: color-mix(in srgb, var(--chrome-accent) 12%, var(--chrome-card)) !important;
+    color: var(--chrome-strong) !important;
   }
 
-  .saved-page .saved-card-title { font-size: 1rem; }
-  .saved-page .saved-card-subtitle {
-    min-height: 0;
-    font-size: 0.85rem;
-    line-height: 1.45;
+  /* Roomy mode opens up spacing while keeping the same structure. */
+  .app-root.page-saved .saved-page-roomy .saved-card {
+    gap: 8px;
+    padding: 16px 14px 12px !important;
   }
 
-  .saved-page .saved-open-btn {
-    margin-inline-start: auto;
+  .app-root.page-saved .saved-page-roomy .saved-card-title {
+    font-size: 1.04rem;
   }
 
-  .saved-page > [role='status']:not([hidden]) { font-size: 0.8rem; }
+  .app-root.page-saved .saved-page-roomy .saved-card-subtitle {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    -webkit-line-clamp: 3;
+  }
+
+  .app-root.page-saved .saved-page-roomy .saved-grid {
+    gap: 12px;
+  }
+
+  .app-root.page-saved .saved-page .saved-empty {
+    min-height: 120px;
+    padding: 18px 14px;
+    border-radius: 16px;
+    background: var(--chrome-card);
+  }
+
+  .app-root.page-saved .saved-page .saved-empty strong {
+    color: var(--chrome-text);
+  }
+
+  .app-root.page-saved .saved-page .saved-empty span {
+    color: var(--saved-phone-muted);
+  }
+}
+
+@media (min-width: 721px) and (prefers-reduced-motion: reduce) {
+  .saved-sync-btn .is-spinning { animation: none; }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .app-root.page-saved .saved-page .saved-card,
+  .app-root.page-saved .saved-page .saved-tab,
+  .app-root.page-saved .saved-page .saved-sync-btn,
+  .app-root.page-saved .saved-page .saved-open-btn {
+    transition: none !important;
+  }
+
+  .app-root.page-saved .saved-page .saved-sync-btn .is-spinning {
+    animation: none;
+  }
 }

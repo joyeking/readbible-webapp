@@ -23,13 +23,17 @@ export default function LibraryPage({ libraryType, onOpenReader, onBackHome, onS
 
   return (
     <section className='library-page'>
+      <header className='workspace-heading library-page-heading'>
+        <div>
+          <h1>{category.title}</h1>
+          <p>{category.subtitle}</p>
+        </div>
+        <button type='button' className='library-back-link' onClick={onBackHome}>
+          Home
+        </button>
+      </header>
       <div className='library-shell'>
         <aside className='library-sidebar'>
-          <div className='library-header'>
-            <div className='library-title'>{category.title}</div>
-            <div className='library-subtitle'>{category.subtitle}</div>
-          </div>
-
           <label className='library-field'>
             <span>Choose edition</span>
             <select value={selectedItem ? selectedItem.id : ''} onChange={event => setSelectedId(event.target.value)}>
@@ -55,11 +59,6 @@ export default function LibraryPage({ libraryType, onOpenReader, onBackHome, onS
             ))}
           </div>
 
-          <div className='library-footer'>
-            <button type='button' className='library-secondary-btn' onClick={onBackHome}>
-              Back home
-            </button>
-          </div>
         </aside>
 
         <section className='library-content'>
@@ -67,7 +66,6 @@ export default function LibraryPage({ libraryType, onOpenReader, onBackHome, onS
             <div className='library-content-body'>
               <div className='library-content-header'>
                 <div>
-                  <div className='library-content-eyebrow'>{category.title}</div>
                   <h2>{selectedItem.title}</h2>
                 </div>
                 <div className={`library-chip ${selectedItem.type === 'version' && selectedItem.version !== 'niv' ? 'ok' : 'warn'}`}>
@@ -94,17 +92,9 @@ export default function LibraryPage({ libraryType, onOpenReader, onBackHome, onS
                 ) : null}
               </div>
 
-              <div className='library-preview-card'>
-                <div className='library-preview-card__cover' />
-                <div className='library-preview-card__body'>
-                  <strong>{selectedItem.type === 'version' ? 'Ready to read in the web reader' : 'Reference resource preview'}</strong>
-                  <span>
-                    {selectedItem.type === 'version'
-                      ? 'Open this edition in the reader and continue using tabs, notes, highlights, and bookmarks.'
-                      : 'This desktop resource category is now represented on web. File opening can be wired next when we add hosted assets or uploads.'}
-                  </span>
-                </div>
-              </div>
+              {selectedItem.type !== 'version' && (
+                <p className='library-description'>This resource is listed here, but its files aren’t available on the web yet.</p>
+              )}
 
               <div className='library-actions'>
                 {selectedItem.type === 'version' ? (

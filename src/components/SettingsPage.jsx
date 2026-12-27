@@ -64,11 +64,10 @@ export default function SettingsPage({
 
   return (
     <section className='settings-page'>
-      <header className='page-header-row settings-page-header'>
+      <header className='page-header-row settings-page-header workspace-heading'>
         <div>
-          <div className='page-eyebrow'>Settings</div>
-          <h1>App settings</h1>
-          <p>Only browser-safe settings needed by the web reader are shown here. Changes are saved automatically in this browser and merged with your account when you sign in.</p>
+          <h1>Settings</h1>
+          <p>Set up your reading experience and manage account sync.</p>
         </div>
         <div className='settings-header-actions'>
           <span className={`settings-account-state ${signedIn ? 'is-online' : ''}`}>

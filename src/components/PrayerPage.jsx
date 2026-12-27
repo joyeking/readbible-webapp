@@ -101,19 +101,8 @@ export default function PrayerPage() {
 
   return (
     <section className='prayer-page'>
-      <header className='page-header-row'>
-        <div>
-          <div className='prayer-title-row'>
-            <span className='saved-heading-icon is-large' aria-hidden='true'>
-              <Timer size={20} />
-            </span>
-            <div>
-              <div className='page-eyebrow'>Prayer</div>
-              <h1>Prayer List</h1>
-              <p>Keep active prayers close and move answered ones into their own section.</p>
-            </div>
-          </div>
-        </div>
+      <header className='page-header-row workspace-heading'>
+        <h1>Prayer List</h1>
         <div className='prayer-header-actions'>
           <div className='saved-hero-stat prayer-stat'>
             <strong>{activeItems.length}</strong>
@@ -123,11 +112,11 @@ export default function PrayerPage() {
             <strong>{answeredItems.length}</strong>
             <span>answered</span>
           </div>
+          <button type='button' className='page-primary-btn' onClick={() => setShowForm(prev => !prev)}>
+            <Plus size={15} aria-hidden='true' />
+            Add prayer
+          </button>
         </div>
-        <button type='button' className='page-primary-btn' onClick={() => setShowForm(prev => !prev)} title='Add prayer'>
-          <Plus size={15} aria-hidden='true' />
-          Add prayer
-        </button>
       </header>
 
       <section className='prayer-timer-panel'>

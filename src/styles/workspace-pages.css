@@ -1,0 +1,488 @@
+/* Shared rhythm for app pages outside the landing page and Bible reader. */
+.app-root:is(.theme-light, .theme-dark) .app-main .workspace-heading {
+  display: flex;
+  flex-direction: row !important;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  min-width: 0;
+  padding: 4px 0 14px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--chrome-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.workspace-heading h1 {
+  margin: 0;
+  color: var(--chrome-strong) !important;
+  font: 600 clamp(1.75rem, 4vw, 2.25rem)/1.1 var(--font-reader, Georgia, serif) !important;
+  letter-spacing: -0.025em;
+}
+
+.workspace-heading p {
+  max-width: 58ch;
+  margin: 6px 0 0;
+  color: var(--chrome-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.app-root :is(.settings-page, .prayer-page, .study-tools-page, .library-page, .blueprint-page, .help-page, .compare-page) {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-inline: 0;
+  gap: 16px !important;
+}
+
+.app-root .app-main :is(.settings-page, .prayer-page, .help-page) .workspace-heading {
+  align-items: center;
+}
+
+/* Settings: the status and sync controls belong together, above the sections. */
+.settings-page .settings-page-header > div:first-child {
+  flex: 1 1 230px;
+}
+
+.settings-page .settings-header-actions {
+  gap: 10px;
+}
+
+.settings-page .settings-account-state {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.settings-page .settings-header-actions .settings-sync-btn {
+  min-height: 44px;
+}
+
+.settings-page .settings-section-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+}
+
+.app-root .app-main .settings-page .settings-section-header {
+  padding: 12px 14px !important;
+  background: transparent;
+}
+
+.settings-page .settings-section-body {
+  padding-inline: 14px;
+}
+
+/* Prayer: one action row and a timer that reads as a single tool. */
+.prayer-page .workspace-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.app-root .prayer-page .prayer-header-actions {
+  display: flex;
+  flex-flow: row wrap !important;
+  align-items: center !important;
+  justify-content: flex-end;
+  gap: 8px 12px !important;
+  width: auto !important;
+}
+
+.app-root .prayer-page .prayer-header-actions .prayer-stat {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 4px;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.prayer-page .prayer-stat strong {
+  color: var(--chrome-strong);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.prayer-page .prayer-stat span {
+  color: var(--chrome-muted);
+  font-size: 0.75rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.app-root .prayer-page .prayer-header-actions button {
+  width: auto !important;
+  margin-inline-start: 4px;
+}
+
+.prayer-page .flip-digits strong {
+  color: var(--chrome-strong);
+  background: var(--chrome-card-strong);
+  border: 1px solid var(--chrome-line);
+  border-radius: 8px;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-root .prayer-page .prayer-timer-panel .page-action-row {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px;
+}
+
+.app-root .prayer-page .prayer-timer-panel .page-action-row button {
+  width: auto !important;
+  min-height: 44px;
+}
+
+.app-root .app-main :is(.prayer-page, .help-page) .page-section,
+.app-root .app-main .help-page .help-accordion {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.help-page .help-accordion-item {
+  border-block-end: 1px solid var(--chrome-line);
+}
+
+.help-page .help-accordion-item .help-accordion-trigger,
+.help-page .help-accordion-item .help-accordion-body {
+  padding-inline: 0 !important;
+}
+
+.app-root .app-main .help-page .help-accordion-trigger {
+  background: transparent;
+}
+
+/* Study: a short catalog, followed by an edition or a set of passages. */
+.app-root .study-tools-page .study-tool-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 0 20px !important;
+}
+
+.app-root .app-main .study-tools-page .study-tool-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 12px 0 !important;
+  border: 0 !important;
+  border-block-end: 1px solid var(--chrome-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: start;
+}
+
+.app-root .app-main .study-tools-page .study-tool-card:hover,
+.app-root .app-main .study-tools-page .study-tool-card:focus-visible {
+  border-block-end-color: var(--chrome-accent) !important;
+}
+
+.study-tool-arrow {
+  color: var(--chrome-muted);
+}
+
+.app-root .library-page .library-page-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.app-root .app-main .library-page .library-back-link {
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--chrome-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.library-page .library-sidebar {
+  align-self: start;
+}
+
+.library-page .library-content-header h2,
+.blueprint-card__title {
+  margin: 0;
+}
+
+.app-root .app-main .library-page .library-chip {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.app-root .app-main .library-page .library-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 80px), 1fr));
+  gap: 12px;
+  padding: 10px 0;
+  border: 0 !important;
+  border-block: 1px solid var(--chrome-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.app-root .app-main .library-page .library-meta-grid > div {
+  min-width: 0;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  overflow-wrap: anywhere;
+}
+
+.app-root .app-main .blueprint-page .blueprint-card {
+  padding: 0 !important;
+}
+
+.blueprint-page .blueprint-grid {
+  gap: 12px !important;
+}
+
+.blueprint-page .blueprint-card__body {
+  gap: 10px;
+}
+
+/* Plans: the page owns the gutters; the plan list keeps its progress cards. */
+.app-root.page-plans .plans-page .plans-shell {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.app-root.page-plans .plans-page .workspace-heading {
+  align-items: center;
+}
+
+.plans-page .plans-header-copy {
+  flex-basis: 230px;
+}
+
+.app-root .app-main .plans-page :is(.plans-card-row, .plans-detail, .plans-page-empty, .plans-notice-permission) {
+  padding-inline: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.plans-page .plans-notice-permission {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-block: 4px;
+}
+
+.plans-page .plans-notice-permission .plans-notice-btn {
+  min-height: 44px;
+}
+
+.plans-page .plans-page-empty {
+  justify-content: flex-start;
+  padding-block: 12px;
+  text-align: start;
+}
+
+@media (max-width: 480px) {
+  .settings-page .settings-page-header > div:first-child {
+    flex-basis: 100%;
+  }
+}
+
+/* Compare: put the location controls on one grid and keep wide results scrollable. */
+.app-root .compare-page {
+  padding-block-start: 0;
+}
+
+.app-root.page-compare .app-main .compare-page .workspace-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.app-root .compare-page .page-back-link {
+  min-height: 44px;
+  margin: 0;
+  background: transparent;
+}
+
+.compare-page .compare-fields {
+  display: grid;
+  grid-template-columns: minmax(150px, 2fr) minmax(75px, 1fr) auto;
+  max-width: 36rem;
+  gap: 8px;
+}
+
+.compare-page .compare-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.compare-page .compare-open-reader,
+.compare-page .compare-mode-btn {
+  min-height: 44px;
+}
+
+.app-root .app-main :is(.compare-page .compare-mode-toggle, .auth-page .auth-tabs) {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-block-end: 1px solid var(--chrome-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.app-root .app-main :is(.compare-page .compare-mode-btn, .auth-page .auth-tabs button) {
+  min-height: 44px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app-root .app-main :is(.compare-page .compare-mode-btn.active, .auth-page .auth-tabs button.is-active) {
+  border-block-end-color: currentColor;
+  background: transparent;
+  color: var(--chrome-strong);
+}
+
+.compare-page .compare-table-scroll {
+  max-width: 100%;
+}
+
+/* Account stays focused on the form rather than adding an outside panel. */
+.app-root.page-auth .auth-page {
+  width: min(100%, 31rem);
+  gap: 8px;
+  margin-inline: auto;
+  padding: 0 0 24px;
+}
+
+.app-root.page-auth .auth-back {
+  min-height: 44px;
+  background: transparent;
+}
+
+.app-root.page-auth .auth-card {
+  padding: clamp(16px, 4vw, 24px);
+}
+
+.app-root.page-auth .auth-card h1 {
+  font: 600 clamp(1.65rem, 4vw, 2.15rem)/1.12 var(--font-reader, Georgia, serif);
+  letter-spacing: -0.025em;
+}
+
+.app-root .app-main :is(.settings-page, .prayer-page, .study-tools-page, .library-page, .blueprint-page, .help-page, .plans-page, .auth-page) :is(
+  .settings-section-card, .prayer-timer-panel, .prayer-item-card, .page-form-panel,
+  .library-sidebar, .library-content, .blueprint-card,
+  .help-contact-card, .help-quick-card, .auth-card
+) {
+  border: 1px solid var(--chrome-line) !important;
+  border-radius: 14px !important;
+  background: var(--chrome-card) !important;
+  box-shadow: none !important;
+}
+
+.app-root:is(.page-settings, .page-prayerList, .page-studyTools, .page-library, .page-blueprint, .page-help, .page-plans, .page-compare, .page-auth) .app-main {
+  padding-inline: clamp(16px, 3vw, 28px) !important;
+}
+
+@media (min-width: 1024px) {
+  .app-root.page-plans .app-main {
+    padding-top: 14px !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .app-root:is(.page-settings, .page-prayerList, .page-studyTools, .page-library, .page-blueprint, .page-help, .page-plans, .page-compare, .page-auth) .app-main {
+    padding-top: calc(8px + env(safe-area-inset-top)) !important;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1023px) {
+  .app-root:is(.page-saved, .page-notes) .app-main {
+    padding-top: calc(8px + env(safe-area-inset-top)) !important;
+    padding-inline: clamp(16px, 3vw, 28px) !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-root .prayer-page .workspace-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-root .prayer-page .prayer-header-actions {
+    justify-content: flex-start;
+    width: 100% !important;
+    margin-inline-start: 0;
+  }
+
+  .app-root .prayer-page .prayer-header-actions button {
+    margin-inline-start: auto;
+  }
+
+  .app-root .library-page .library-list {
+    display: none;
+  }
+
+  .app-root .library-page .library-shell {
+    gap: 12px;
+  }
+
+  .app-root .app-main .library-page :is(.library-sidebar, .library-content),
+  .app-root .app-main .auth-page .auth-card {
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .app-root .library-page .library-page-heading {
+    margin-bottom: 12px;
+  }
+
+  .app-root .library-page .library-field {
+    display: grid;
+  }
+
+  .app-root .blueprint-page .blueprint-card__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+  }
+
+  .app-root .blueprint-page .blueprint-card__actions button {
+    min-height: 44px;
+  }
+
+  .app-root .compare-page .compare-fields {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .compare-page .compare-open-reader {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .app-root .help-page .help-header-actions > button {
+    width: auto !important;
+    min-height: 44px;
+  }
+}

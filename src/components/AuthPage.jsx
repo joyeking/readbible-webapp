@@ -85,13 +85,12 @@ export default function AuthPage({
               <BookOpen size={22} aria-hidden='true' />
             </span>
             <div>
-              <div className='auth-eyebrow'>ReadBible account</div>
               <h1>{profileUser ? 'Your account' : formTitle}</h1>
             </div>
           </div>
           <p className='auth-card__intro'>
             {profileUser
-              ? 'Sign in once to sync your notes, highlights, bookmarks, and reading progress across devices.'
+              ? 'Manage your ReadBible account and synced reading data.'
               : 'Sign in to sync your notes, highlights, bookmarks, and reading progress across devices. Reading always works locally without an account.'}
           </p>
         </div>
